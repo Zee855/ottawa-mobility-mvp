@@ -19,10 +19,10 @@ Reference: GovTech Singapore bus-simulation / digital-twin style (animated vehic
 
 ## Backlog (highest value first)
 - [x] (done 2026-11-26, v0.2) **Guided demo mode** ("Start 90-second demo"): auto-plays a scripted tour with captions: problem (Nadia misses her train) -> today's plan fails -> digital twin plan works -> bad-weather stress test -> assumption slider (pessimistic) -> business case. Big caption bar, large text readable from the back of a room, ESC to exit.
-- [ ] **Q&A defence panel** (rubric criterion 5): likely judge questions with a one-line evidence-backed answer and a button that sets the sliders to show it (e.g. "What if the twin only delivers half the gain?" -> pessimistic preset; "Does it hurt other riders?" -> table; "Why not just buy more buses?" -> options table from deck: simulation 4.25/5).
-- [ ] **Sensitivity tornado chart**: which assumption moves transfer success the most (rubric criterion 3: tests key assumptions).
+- [x] (done 2026-11-27, v0.3) **Q&A defence panel** (rubric criterion 5): likely judge questions with a one-line evidence-backed answer and a button that sets the sliders to show it (e.g. "What if the twin only delivers half the gain?" -> pessimistic preset; "Does it hurt other riders?" -> table; "Why not just buy more buses?" -> options table from deck: simulation 4.25/5).
+- [x] (done 2026-11-27, v0.3) **Sensitivity tornado chart**: which assumption moves transfer success the most (rubric criterion 3: tests key assumptions).
 - [ ] **18-month checkpoint view**: baseline vs decision gates from the deck (month 9 within 10% of real run times; month 18 expand/modify/stop) with the KPI thresholds shown as pass/fail against the current simulation.
-- [ ] Responsive/mobile polish and a print-friendly layout; check 390px, 768px, 1280px, 1920px.
+- [~] (390px overflow fixed 2026-11-27; 768 and 1920 still unchecked) Responsive/mobile polish and a print-friendly layout; check 390px, 768px, 1280px, 1920px.
 - [ ] Accessibility pass: keyboard control of all buttons, aria-live on status messages, colour-contrast, reduced-motion option.
 - [ ] Add a "data sources" drawer: what real data would replace the dummy values (OC Transpo GTFS and GTFS Realtime, tap-on/tap-off, GeoOttawa winter cycling/sidewalk layers, City snow-clearing priorities) and who controls each (case Exhibit 1).
 - [ ] Equity view: show who is left out (no smartphone, language, mobility) and how the plan serves them (rubric criterion 2).
@@ -33,3 +33,4 @@ Reference: GovTech Singapore bus-simulation / digital-twin style (animated vehic
 ## Log
 - 2026-11-26: v0.1 built: model.js (paired Monte Carlo, 2 hubs, 3 personas, 4 weather levels), animated side-by-side panels (today vs digital twin), KPI cards vs deck targets, persona table, weather stress chart, assumption sliders with pessimistic/base/optimistic presets, deck business-case strip.
 - 2026-11-26: v0.2: guided demo (8 captioned steps, ~75 s, Next/Esc/arrow keys). Found by the pessimistic preset that tight sizing hurt fast walkers (Amir/Sarah worse off); fixed with a minimum transfer floor (minGap = today's 6 min) and added a pessimistic-case check to check.js. Winter gap cut is now 53-55% (target 50%): thin margin, watch it. Weakest: Q&A panel, sensitivity chart, mobile layout untested.
+- 2026-11-27: v0.3 (run by Claude directly: the scheduled run stopped at a permission prompt and made no changes): Q&A defence panel (7 judge questions with buttons that drive the demo), sensitivity tornado chart (cancellations avoided and bus lateness matter most; Nadia's speed matters least), button renamed 75-second, mobile 390px overflow fixed. Weakest: 18-month checkpoint view, equity view, data-sources drawer, accessibility, screenshots for the deck, backup recording.

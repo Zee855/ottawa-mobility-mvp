@@ -9,7 +9,7 @@
   var T_MIN = -150;
 
   var state = { hub: 'hurdman', persona: 'nadia', snow: 1, speed: 30, playing: true, seed: 1, t: T_MIN, mode: 'story' };
-  var runs = null, tMax = 600, sum = null;
+  var runs = null, tMax = 600, sum = null, tornadoTimer = null;
 
   // ---------- helpers ----------
   function $(id) { return document.getElementById(id); }
@@ -204,7 +204,8 @@
   function computeSummary() {
     sum = M.summary(cfg, state.hub, state.snow, N, 1);
     var gap = M.winterGap(cfg, state.hub, N, 1);
-    renderKpis(gap); renderTable(); renderChart(); renderBiz();
+    renderKpis(gap); renderTable(); renderChart(); renderBiz(); renderQA();
+    clearTimeout(tornadoTimer); tornadoTimer = setTimeout(renderTornado, 120);
   }
   function kpi(k, v, t, extra) { var d = el('div', 'kpi'); d.innerHTML = '<div class="k">' + k + '</div><div class="v">' + v + '</div><div class="t">' + t + '</div>' + (extra || ''); return d; }
   function renderKpis(gap) {
@@ -309,7 +310,72 @@
     buildSliders(); computeSummary(); reset(true);
   }
 
-  // ---------- guided demo (about 90 s) ----------
+  // ---------- sensitivity (tornado) ----------
+  var TORNADO = [
+    { k: 'dm', label: 'Bus lateness removed', lo: 0, hi: 90 },
+    { k: 'cc', label: 'Cancellations avoided', lo: 0, hi: 90 },
+    { k: 'ds', label: 'Lateness spread removed', lo: 0, hi: 90 },
+    { k: 'buffer', label: 'Spare time per transfer', lo: 60, hi: 240 },
+    { k: 'bps', label: 'Extra spare time per snow level', lo: 0, hi: 90 },
+    { k: 'ns', label: "Nadia's walking speed", lo: 0.35, hi: 0.8 }
+  ];
+  function renderTornado() {
+    var rows = TORNADO.map(function (t) {
+      var s = SL.filter(function (x) { return x.k === t.k; })[0], keep = s.get(), res = [];
+      [t.lo, t.hi].forEach(function (v) { s.set(v); res.push(M.summary(cfg, state.hub, state.snow, 600, 2).avgOpt); });
+      s.set(keep);
+      return { label: t.label, lo: res[0], hi: res[1], span: Math.abs(res[1] - res[0]), k: t.k };
+    }).sort(function (a, b) { return b.span - a.span; });
+    var cur = M.summary(cfg, state.hub, state.snow, 600, 2).avgOpt, base = M.summary(cfg, state.hub, state.snow, 600, 2).avgBase;
+    var L = 210, W = 640, R = 120, x0 = L, x1 = W - R, svg = '';
+    function X(v) { return x0 + v * (x1 - x0); }
+    svg += '<line x1="' + X(cur) + '" x2="' + X(cur) + '" y1="8" y2="205" stroke="#7a1c1c" stroke-width="2"/>' +
+      '<text x="' + X(cur) + '" y="222" font-size="11" text-anchor="middle" fill="#7a1c1c">current plan ' + pc(cur) + '</text>' +
+      '<line x1="' + X(base) + '" x2="' + X(base) + '" y1="8" y2="205" stroke="#b42318" stroke-dasharray="4 3"/>' +
+      '<text x="' + X(base) + '" y="222" font-size="11" text-anchor="middle" fill="#b42318">today ' + pc(base) + '</text>';
+    rows.forEach(function (r, i) {
+      var y = 14 + i * 31, a = Math.min(r.lo, r.hi), b = Math.max(r.lo, r.hi);
+      svg += '<text x="' + (L - 8) + '" y="' + (y + 14) + '" font-size="12" text-anchor="end" fill="#2a1a1a">' + r.label + '</text>' +
+        '<rect x="' + X(a) + '" y="' + y + '" width="' + Math.max(2, X(b) - X(a)) + '" height="20" rx="4" fill="#d9a5a5"/>' +
+        '<text x="' + (X(b) + 6) + '" y="' + (y + 14) + '" font-size="11" fill="#7a6a6a">' + Math.round(a * 100) + '% to ' + Math.round(b * 100) + '%</text>';
+    });
+    $('tornado').innerHTML = svg;
+    $('tornadoNote').textContent = 'Each bar sweeps one assumption across its plausible range, others held at the current sliders (' + cfg.hubs[state.hub].name + ', ' + cfg.weather[state.snow].name + '). Biggest bar = what we must validate first with real OC Transpo data in months 0-9.';
+  }
+
+  // ---------- judge Q&A ----------
+  function renderQA() {
+    var D = M.DECK, box = $('qa'); box.innerHTML = '';
+    function q(title, body, btn, fn) {
+      var d = el('div', 'q'); d.appendChild(el('h4', '', title)); var p = el('p', '', body); d.appendChild(p);
+      if (btn) { var b = el('button', 'btn ghost', btn); b.type = 'button'; b.onclick = fn; d.appendChild(b); }
+      box.appendChild(d);
+    }
+    var worse = sum && !sum.noOneWorse;
+    q('What if the twin only delivers half the gain?',
+      'The pessimistic preset cuts lateness, cancellation and buffer gains roughly in half. In our model success still beats today in every weather level and no rider is worse off. A minimum transfer time of today\'s 6 minutes protects fast walkers. We found this by testing, and it is now a regression check.',
+      'Show the pessimistic case', function () { preset('pess'); go('kpis'); });
+    q('Does helping Nadia hurt other riders?',
+      'Not in the simulation: the table shows every rider. Nadia gains most, because the transfer time is sized to her real speed (about 0.55 m/s with a walker), while Amir and Sarah keep at least today\'s 6-minute gap. Real life also has crowding and shared platforms that the MVP does not model.',
+      'Show every rider', function () { go('tbl'); });
+    q('Why not just buy more buses or build more rail?',
+      'Our deck scores each option on impact, cost, feasibility, equity and time: simulation 4.25 out of 5 vs current work 3.45 and 500 more buses 2.20. Only ' + D.buses.available + ' of ' + D.buses.scheduled + ' scheduled buses are available, so part of the problem is a timetable built on supply we do not have. More capacity does not fix a timetable that does not match the trains.',
+      null);
+    q('Your data is dummy. Why trust it?',
+      'You should not trust the numbers yet, and the page says so. The MVP proves the method and shows how sensitive the result is (see the sensitivity chart). Months 0-3 secure data (GTFS Realtime, tap-on/tap-off, GeoOttawa winter layers) and baselines; the month-9 gate requires the model to be within 10% of real run times before any live change.',
+      'Show what matters most', function () { go('tornado'); });
+    q('What are the limits of this prototype?',
+      'One transfer at a time. No crowding, no road traffic effects, no riders who ignore the plan, no fare or revenue effects. Tap-off data raises privacy questions, so it is anonymized and incentive-based and only a minority of riders need to opt in. Quantum optimization is a later option, not part of the MVP.',
+      null);
+    q('Is time saved a City cash saving?',
+      'No. Our cash ROI (+' + D.cashRoiPct + '%, break-even year ' + D.breakEvenYear + ') counts only City cash: lower overtime, cut low-value service, saved bus hours and reliable fare readers. The $' + D.riderTimeValuePerYear + 'M per year of rider time (at $' + D.timeValuePerHour + '/hr) is shown separately as a rider benefit.',
+      'Show business case', function () { go('biz'); });
+    q('What do we decide at month 18?',
+      'Expand, modify or stop, using the baseline we set in months 0-3 on Routes 98 and 99 and two comparison routes. Thresholds from the deck: transfer success up 15 points, winter gap cut in half, run times within 10%, and no persona worse off.',
+      'Back to the top', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  }
+
+  // ---------- guided demo (about 75 s) ----------
   var demo = { on: false, i: 0, timer: null, tick: null };
   function go(id) { var e = $(id); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
   function setScenario(hub, persona, snow) {

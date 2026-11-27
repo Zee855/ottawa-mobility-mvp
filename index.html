@@ -18,7 +18,7 @@
   main{max-width:1240px;margin:0 auto;padding:16px 18px 40px}
   .controls{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end}
   .ctl{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute)}
-  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+  .seg{display:inline-flex;flex-wrap:wrap;max-width:100%;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
   .seg button{border:0;background:#fff;padding:7px 12px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer;border-right:1px solid var(--line)}
   .seg button:last-child{border-right:0}
   .seg button.on{background:var(--maroon);color:#fff}
@@ -50,6 +50,7 @@
   .grid2{display:grid;grid-template-columns:1.1fr .9fr;gap:14px}
   @media (max-width:900px){.grid2{grid-template-columns:1fr}}
   .card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .card{overflow-x:auto}
   table{border-collapse:collapse;width:100%;font-size:13px}
   th,td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--line)}
   th:first-child,td:first-child{text-align:left}
@@ -66,6 +67,12 @@
   .note{color:var(--mute);font-size:12px;margin-top:8px}
   .legend{display:flex;gap:14px;font-size:12px;color:var(--mute);margin-top:6px;flex-wrap:wrap}
   .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+  .qa{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:900px){.qa{grid-template-columns:1fr}}
+  .qa .q{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .qa .q h4{margin:0 0 6px;font-size:14px;color:var(--maroon)}
+  .qa .q p{margin:0 0 8px}
+  .qa .q .live{font-weight:650}
   #demoBar{position:fixed;left:0;right:0;bottom:0;z-index:50;background:rgba(90,18,18,.96);color:#fff;padding:16px 28px;display:none;align-items:center;gap:20px;box-shadow:0 -6px 24px rgba(0,0,0,.25)}
   #demoBar.on{display:flex}
   #demoBar .step{font-size:12px;opacity:.75;white-space:nowrap}
@@ -95,8 +102,8 @@
     <div class="ctl">Playback speed
       <div class="seg" id="speedSeg"></div></div>
     <div class="ctl">&nbsp;
-      <div style="display:flex;gap:8px">
-        <button class="btn" id="demoBtn" style="background:var(--good);border-color:var(--good)">&#9654; Start 90-second demo</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" id="demoBtn" style="background:var(--good);border-color:var(--good)">&#9654; Start 75-second demo</button>
         <button class="btn" id="playBtn">Pause</button>
         <button class="btn ghost" id="restartBtn">Restart</button>
         <button class="btn ghost" id="badDayBtn" title="Replay a day where today's plan fails">Next bad day</button>
@@ -155,6 +162,15 @@
     <div class="sliders" id="sliders"></div>
     <div class="note">Every figure on this page recomputes when you move a slider. Deck target: transfer success up 15 points, winter gap cut in half, no persona worse off.</div>
   </div>
+
+  <h3 class="sec">Which assumption matters most?</h3>
+  <div class="card">
+    <svg id="tornado" viewBox="0 0 640 230" width="100%" role="img" aria-label="Sensitivity of transfer success to each assumption"></svg>
+    <div class="note" id="tornadoNote"></div>
+  </div>
+
+  <h3 class="sec">Judge Q&amp;A: likely questions, with evidence</h3>
+  <div class="qa" id="qa"></div>
 
   <h3 class="sec">Business case (from our deck)</h3>
   <div class="biz" id="biz"></div>
