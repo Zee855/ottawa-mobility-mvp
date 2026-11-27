@@ -204,7 +204,7 @@
   function computeSummary() {
     sum = M.summary(cfg, state.hub, state.snow, N, 1);
     var gap = M.winterGap(cfg, state.hub, N, 1);
-    renderKpis(gap); renderTable(); renderChart(); renderBiz(); renderQA();
+    renderKpis(gap); renderTable(); renderChart(); renderBiz();
     clearTimeout(tornadoTimer); tornadoTimer = setTimeout(renderTornado, 120);
     listeners.forEach(function (fn) { fn(snapshot()); });
   }
@@ -391,12 +391,14 @@
   }
   function mapApi() { return window.OttawaMapApi || { setLayer: function () {}, setPlan: function () {}, pick: function () {}, focus: function () {}, resetView: function () {} }; }
   var STEPS = [
-    { d: 9, cap: function () { return 'The twin at network scale: Routes 98 and 99 feed the O-Train. Red halos mark where connections break today. Pick a stop, a weather level or a plan and every number changes.'; },
-      run: function () { preset('base'); setScenario('hurdman', 'nadia', 2); mapApi().setPlan('base'); mapApi().setLayer('snowclr', true); mapApi().resetView(); go('planner'); } },
-    { d: 8, cap: function () { return 'Switch the scenario to the digital twin and the same storm day strands far fewer riders. Snow-clearing priority is one of the layers we will plug real City data into.'; },
-      run: function () { mapApi().setPlan('opt'); mapApi().pick('H-98'); mapApi().focus(); go('planner'); } },
+    { d: 10, cap: function () { return 'The real Ottawa network: Routes 98 and 99 feed the O-Train. Today, in heavy snow, the red halos show how many transfers miss the train.'; },
+      run: function () { preset('base'); setScenario('hurdman', 'nadia', 2); mapApi().setSeason('winter', 'pm'); mapApi().setPlan('base'); mapApi().setLayer('snowclr', true); mapApi().resetView(); go('planner'); } },
+    { d: 10, cap: function () { var o = mapApi().optimize ? mapApi().optimize() : null; return 'Now the twin syncs buses to trains and reshapes the route to winter demand: ' + (o ? o.best.label.toLowerCase() + ', ' + Math.round(o.best.perBusHour * 10) / 10 + ' riders per bus-hour vs ' + Math.round(o.current.perBusHour * 10) / 10 + ' today.' : 'tested before it reaches the street.'); },
+      run: function () { mapApi().setLayer('snowclr', false); mapApi().setPlan('rr'); go('planner'); } },
+    { d: 8, cap: function () { return 'Same route in fall at the morning peak: classes are running, so the best shape changes. Every season gets the route that fits its demand.'; },
+      run: function () { mapApi().setSeason('fall', 'am'); go('rrOpt'); } },
     { d: 11, cap: function () { return "Meet Nadia. Her app says 6 minutes to change from the bus to the train. With a walker and snow on the path, she needs more."; },
-      run: function () { preset('base'); mapApi().setLayer('snowclr', false); mapApi().resetView(); setScenario('hurdman', 'nadia', 1); state.speed = 45; go('cBase'); } },
+      run: function () { preset('base'); mapApi().setSeason('winter', 'am'); setScenario('hurdman', 'nadia', 1); state.speed = 45; go('cBase'); } },
     { d: 8, cap: function () { return "Today's plan: the bus runs, the train runs, and the trip still fails. The train leaves " + mmss(runs.base.wait) + " before she could have boarded it."; },
       run: function () { state.t = tMax; state.playing = false; render(); } },
     { d: 10, cap: function () { return "Same day with the digital twin: the bus is timed to the train and the transfer is sized to Nadia's walking speed. She makes it."; },
@@ -410,7 +412,7 @@
     { d: 10, cap: function () { return '$4.1M to prove it, $1.8M a year to run. 5-year cash saved $13.2M vs $10.8M spent: +21% ROI, break-even in year 4. Time saved for riders is extra, and not City cash.'; },
       run: function () { preset('base'); go('biz'); } },
     { d: 6, cap: function () { return 'Simulate first, launch second. Pilot Routes 98 and 99, decide at month 18.'; },
-      run: function () { mapApi().setPlan('opt'); window.scrollTo({ top: 0, behavior: 'smooth' }); } }
+      run: function () { mapApi().setPlan('rr'); window.scrollTo({ top: 0, behavior: 'smooth' }); } }
   ];
   function demoShow() {
     var s = STEPS[demo.i];

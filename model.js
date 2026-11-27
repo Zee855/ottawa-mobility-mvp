@@ -22,7 +22,7 @@
         cancelBase: 0.13   // deck: Route 98 ~13% cancellations in 2026
       },
       limebank: {
-        name: 'Limebank', bus: 'Route 99', train: 'Line 2',
+        name: 'Greenboro', bus: 'Route 99', train: 'Line 2',   // real Route 99 (OSM) ends at Greenboro on Line 2; the deck said Limebank
         headway: 360, dist: 120, busRide: 1080, trainRide: 840,
         cancelBase: 0.22   // deck: Route 99 ~22% cancellations at peak
       }

@@ -32,5 +32,16 @@ for (const hub of Object.keys(cfg.hubs)) for (const w of cfg.weather) {
 const a = M.monteCarlo(cfg, 'opt', 'hurdman', 'nadia', 2, 500, 3).success;
 const b = M.monteCarlo(cfg, 'opt', 'hurdman', 'nadia', 2, 500, 3).success;
 expect(a === b, 'monte carlo is not deterministic');
+// reroute optimizer: best never scores worse than today's route; season changes the pick; deterministic
+const RR = require('./reroute.js');
+const picks = new Set();
+for (const rk of ['r98', 'r99']) for (const se of RR.SEASONS) for (const pe of RR.PERIODS) {
+  const o = RR.optimize(rk, se.id, pe.id, { pTransfer: 0.8 });
+  expect(o.best.J <= o.current.J + 1e-6, rk + ' ' + se.id + ' ' + pe.id + ': best scores worse than today');
+  if (rk === 'r98' && pe.id === 'am') picks.add(o.best.label);
+}
+console.log('\nRoute 98 AM best variant by season:', [...picks].join(' | '));
+expect(picks.size > 1, 'season should change the best route variant');
+expect(RR.optimize('r98', 'fall', 'am').best.J === RR.optimize('r98', 'fall', 'am').best.J, 'optimizer not deterministic');
 console.log(bad ? '\n' + bad + ' check(s) failed' : '\nAll checks passed');
 process.exit(bad ? 1 : 0);

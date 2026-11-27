@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ottawa Mobility Digital Twin - MVP (ABZ Consulting, Group C2)</title>
+<link rel="stylesheet" href="vendor/leaflet.css">
 <style>
   :root{
     --maroon:#7a1c1c; --maroon-d:#5a1212; --rose:#f0dede; --cream:#f6f2ee; --paper:#fffdfb;
@@ -103,19 +104,50 @@
   .rr-dummy{font-size:9px;background:var(--rose);color:var(--maroon-d);padding:1px 6px;border-radius:99px;font-weight:700;vertical-align:middle}
   .rr-body{display:grid;grid-template-columns:minmax(0,1fr) 380px;align-items:stretch}
   @media (max-width:980px){.rr-body{grid-template-columns:1fr}}
-  .rr-map{position:relative;background:#e9ecee;align-self:start;touch-action:none;user-select:none}
-  @media (min-width:981px){.rr-side{max-height:540px;overflow:auto}}
-  .rr-map svg{display:block;width:100%;height:auto;cursor:grab}
-  .rr-map svg.drag{cursor:grabbing}
-  .rr-map canvas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
-  .rr-tabs{position:absolute;left:10px;top:10px;display:flex;gap:0;background:#fff;border-radius:99px;box-shadow:0 1px 5px rgba(0,0,0,.25);overflow:hidden;z-index:3}
+  .rr-map{position:relative;background:#e9ecee;height:580px}
+  @media (max-width:700px){.rr-map{height:440px}}
+  @media (min-width:981px){.rr-side{max-height:580px;overflow:auto}}
+  .rr-map canvas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:650}
+  .rr-tabs{position:absolute;left:10px;top:10px;display:flex;gap:0;background:#fff;border-radius:99px;box-shadow:0 1px 5px rgba(0,0,0,.25);overflow:hidden;z-index:1000}
+  .rr-fit{position:absolute;right:10px;top:84px;z-index:1000;width:34px;height:34px;border:2px solid rgba(0,0,0,.2);border-radius:4px;background:#fff;cursor:pointer;font-size:16px}
+  .rr-rbadge{display:inline-block;background:#7a1c1c;color:#fff;font:700 11px system-ui;padding:2px 7px;border-radius:4px;border:1.5px solid #fff}
+  .rr-tag{display:inline-block;background:#111;color:#fff;font:700 11px system-ui;padding:2px 7px;border-radius:3px;white-space:nowrap;transform:translateX(-50%);margin-left:40px}
+  .rr-gen{display:inline-block;background:#2f7d5b;color:#fff;font:600 10.5px system-ui;padding:2px 7px;border-radius:99px;white-space:nowrap}
+  .rr-tt{font-size:11px;padding:2px 6px}
+  .rr-tt-risk{font-weight:700}
+  .rr-bus{display:block;width:14px;height:14px;border-radius:3px;background:#7a1c1c;border:2px solid #fff;box-shadow:0 0 3px rgba(0,0,0,.5)}
+  .rr-train{display:block;width:16px;height:8px;border-radius:3px;background:#334155;border:1.5px solid #fff}
+  .rr-ev{font:700 11px system-ui;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;display:inline-block}
+  .leaflet-container{font:inherit}
+  .rr-tiles{filter:grayscale(.85) brightness(1.06) contrast(.9)}
+  .rr-opt{width:100%;border-collapse:collapse;font-size:12.5px}
+  .rr-opt td,.rr-opt th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}
+  .rr-opt tr.best td{background:#eef7f1}
+  .rr-opt tr.shown td{outline:2px solid var(--good);outline-offset:-2px}
+  .rr-opt .btn{padding:3px 8px;font-size:11.5px}
+  .how{font-size:12.5px;color:#5c4b4b;margin:6px 2px 0;line-height:1.5}
+  .how b{color:var(--ink)}
+  .how-list{font-size:12.5px;color:#5c4b4b;margin:6px 0 0;padding-left:18px;line-height:1.55}
+  .slide{background:#fffdfb;border:1px solid var(--line);border-radius:12px;padding:22px 24px;aspect-ratio:auto}
+  .slide h4{margin:0 0 4px;font-size:22px;color:var(--maroon)}
+  .slide .lead{color:var(--mute);margin:0 0 16px}
+  .flow{display:grid;grid-template-columns:1.25fr 28px 1fr 28px 1fr;gap:10px;align-items:stretch}
+  @media (max-width:900px){.flow{grid-template-columns:1fr}.flow .arrow{transform:rotate(90deg)}}
+  .flow .arrow{display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--maroon)}
+  .flow .col h5{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:var(--mute)}
+  .src{background:#fff;border:1px solid var(--line);border-left:4px solid var(--maroon);border-radius:8px;padding:8px 10px;margin-bottom:8px}
+  .src b{display:block;font-size:13px}
+  .src span{font-size:12px;color:#5c4b4b}
+  .src em{display:block;font-style:normal;font-size:11px;color:var(--mute);margin-top:3px}
+  .box2{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:12.5px}
+  .box2 b{color:var(--maroon)}
   .rr-tabs button{border:0;background:#fff;padding:7px 14px;font:inherit;font-size:12px;cursor:pointer;color:#555;border-bottom:2px solid transparent}
   .rr-tabs button.on{color:var(--ink);font-weight:600;border-bottom-color:var(--maroon)}
   .rr-zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:3}
   .rr-zoom button{width:32px;height:32px;border:0;border-radius:4px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);font-size:16px;cursor:pointer;color:#444}
-  .rr-tally{position:absolute;left:10px;top:52px;background:rgba(255,255,255,.94);border-radius:6px;padding:6px 10px;font-size:11px;box-shadow:0 1px 4px rgba(0,0,0,.25);z-index:3;max-width:60%}
+  .rr-tally{position:absolute;left:10px;top:52px;background:rgba(255,255,255,.94);border-radius:6px;padding:6px 10px;font-size:11px;box-shadow:0 1px 4px rgba(0,0,0,.25);z-index:1000;max-width:60%}
   .rr-tally b{font-size:14px}
-  .rr-note{position:absolute;right:10px;bottom:8px;font-size:10px;color:#6b7280;z-index:3;background:rgba(255,255,255,.7);padding:2px 6px;border-radius:4px}
+  .rr-note{position:absolute;left:10px;bottom:22px;font-size:10px;color:#6b7280;z-index:1000;background:rgba(255,255,255,.8);padding:2px 6px;border-radius:4px}
   .rr-side{border-left:1px solid var(--line);background:#fff;display:flex;flex-direction:column;min-width:0}
   @media (max-width:980px){.rr-side{border-left:0;border-top:1px solid var(--line)}}
   .rr-card h3{margin:0;padding:9px 16px;font-size:13px;font-weight:600;background:#f3ecea;color:var(--maroon-d);display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
@@ -167,22 +199,23 @@
 <main>
   <section class="rr" id="planner" aria-label="Transfer planner: map, layers and summary">
     <div class="rr-top">
-      <div class="rr-brand">Transfer Twin<small>v0.4</small></div>
-      <label class="rr-sel">Scenario<select id="rrPlan"><option value="base">Today's timetable (no sync)</option><option value="opt" selected>With the digital twin</option></select></label>
+      <div class="rr-brand">Transfer Twin<small>v0.5</small></div>
+      <label class="rr-sel">Scenario<select id="rrPlan"><option value="base">Today: timetable, no sync</option><option value="opt">Twin: sync buses to trains</option><option value="rr" selected>Twin: sync + reroute by demand</option></select></label>
       <label class="rr-sel">Service<select id="rrSvc"></select></label>
-      <label class="rr-sel">Weather<select id="rrWx"></select></label>
+      <label class="rr-sel">Season<select id="rrSeason"></select></label>
+      <label class="rr-sel">Time of day<select id="rrPeriod"></select></label>
+      <label class="rr-sel">Weather today<select id="rrWx"></select></label>
       <label class="rr-sel">Direction<select id="rrDir"><option>Bus to O-Train</option><option disabled>O-Train to bus (next phase)</option></select></label>
       <span class="rr-avatar" title="ABZ Consulting, Group C2">ABZ</span>
     </div>
     <div class="rr-kpis" id="rrKpis"></div>
     <div class="rr-body">
-      <div class="rr-map" id="rrMap">
+      <div class="rr-map" id="rrMap" aria-label="Map of Ottawa: Routes 98 and 99, O-Train Line 1 and Line 2">
         <div class="rr-tabs" role="tablist"><button type="button" class="on" id="tabStop" role="tab">Select bus stop</button><button type="button" id="tabHub" role="tab">Select transfer hub</button></div>
-        <div class="rr-zoom"><button type="button" id="zIn" aria-label="Zoom in">+</button><button type="button" id="zOut" aria-label="Zoom out">&minus;</button><button type="button" id="zFit" aria-label="Focus on selected stop" title="Focus on selected stop">&#9678;</button></div>
-        <svg id="rrSvg" viewBox="0 0 960 600" role="img" aria-label="Schematic map of the Ottawa pilot: Routes 98 and 99, Line 1 and Line 2"></svg>
+        <button type="button" class="rr-fit" id="zFit" aria-label="Zoom to selected stop" title="Zoom to selected stop">&#9678;</button>
         <canvas id="rrSnow"></canvas>
         <div class="rr-tally" id="rrTally"></div>
-        <div class="rr-note">Schematic, not to scale. Stop IDs, volumes and sidewalk data are dummy.</div>
+        <div class="rr-note">Real map, routes and stops (OpenStreetMap). Rider volumes and sidewalk data are dummy.</div>
       </div>
       <aside class="rr-side">
         <section class="rr-card"><h3>Layers</h3><div class="rr-layers" id="rrLayers"></div></section>
@@ -190,6 +223,46 @@
       </aside>
     </div>
   </section>
+  <p class="how"><b>How to read this.</b> <b>Scenario</b> picks the plan: today's timetable, the twin timing buses to trains, or the twin also reshaping the route to where riders are. <b>Service</b> picks Route 98 (to Line 1 at Hurdman) or Route 99 (to Line 2 at Greenboro). <b>Season</b> and <b>Time of day</b> change rider demand (campuses empty in summer, arenas fill in winter evenings). <b>Weather today</b> changes bus delays, cancellations and walking speed. The <b>top strip</b> counts riders reached, riders who miss their train, buses needed and riders per bus-hour. On the <b>map</b>, click any stop for its summary on the right; <b>Select transfer hub</b> jumps to the hub instead; &#9678; zooms to the selected stop. <b>Layers</b> switch map information on and off. <b>Download CSV</b> exports every result for this route.</p>
+
+  <h3 class="sec">Reroute by demand and season: which route shape works best?</h3>
+  <div class="card">
+    <div id="rrOpt"></div>
+    <div class="note" id="rrOptNote"></div>
+  </div>
+  <p class="how"><b>What this does.</b> It is not only about syncing buses with trains. For the chosen route, season and time of day, the twin builds route variants on real streets: keep every stop, merge close and quiet stops, or detour to a demand generator such as a hospital, campus or arena. It then simulates thousands of riders walking to a stop, waiting, riding and catching the train, and ranks the variants. <b>Show on map</b> draws that variant on the map above (green = detour, grey dashed stops = merged). Try Fall vs Summer at AM peak on Route 98: the Carleton University detour wins only while classes run.</p>
+
+  <h3 class="sec">Data sources: what feeds the twin</h3>
+  <div class="slide" id="dataSlide">
+    <h4>From data we already collect to a plan we can test</h4>
+    <p class="lead">Every input in the MVP is labelled dummy today. In months 0-3 of the pilot each one is replaced by a real source.</p>
+    <div class="flow">
+      <div class="col"><h5>Data source (owner)</h5>
+        <div class="src"><b>Tap-on / tap-off fare data</b><span>Where and when riders start and end trips, by stop and hour.</span><em>OC Transpo fare system. Tap-off is anonymized, opt-in, incentive-based.</em></div>
+        <div class="src"><b>GTFS schedule + GTFS Realtime</b><span>Planned timetables and live bus and train positions.</span><em>OC Transpo (public feeds)</em></div>
+        <div class="src"><b>Weather history and forecasts</b><span>Snowfall, temperature, storm days.</span><em>Environment Canada</em></div>
+        <div class="src"><b>Winter maintenance layers</b><span>Sidewalk and road snow-clearing priorities, winter cycling routes.</span><em>City of Ottawa, GeoOttawa</em></div>
+        <div class="src"><b>Fleet and operator availability</b><span>467 of 520 scheduled buses available (deck).</span><em>OC Transpo operations</em></div>
+        <div class="src"><b>Street network and stops</b><span>Real route alignments, stop locations, places riders go.</span><em>OpenStreetMap (already used in this MVP)</em></div>
+      </div>
+      <div class="arrow">&rarr;</div>
+      <div class="col"><h5>What it gives the model</h5>
+        <div class="box2"><b>Demand map</b>: exact areas of demand by season and hour (replaces the dummy purple bubbles).</div>
+        <div class="box2"><b>Run times and delays</b>: real bus lateness, spread and cancellations per route, per weather.</div>
+        <div class="box2"><b>Walking times</b>: transfer walk per rider type, slowed by snow where sidewalks are not yet cleared.</div>
+        <div class="box2"><b>Train timing</b>: when each O-Train leaves, so buses can be timed to it.</div>
+        <div class="box2"><b>Supply limit</b>: how many buses the plan can really use.</div>
+      </div>
+      <div class="arrow">&rarr;</div>
+      <div class="col"><h5>What the twin decides</h5>
+        <div class="box2"><b>Sync</b>: bus departures timed to trains, transfer time sized to the rider.</div>
+        <div class="box2"><b>Reroute</b>: stops to keep or merge and detours to add, per season and time of day.</div>
+        <div class="box2"><b>Winter plan</b>: extra buffer and storm timetables before snow arrives.</div>
+        <div class="box2"><b>Checks</b>: month 9, model within 10% of real run times; month 18, expand, modify or stop.</div>
+      </div>
+    </div>
+  </div>
+  <p class="how"><b>Why it matters.</b> Tap data tells us where demand is, GTFS Realtime tells us how late buses really run, and weather and snow-clearing data tell us how the network changes in winter. Together they let the twin test a change before it reaches riders.</p>
 
   <h3 class="sec">Zoom in: one rider, one transfer, minute by minute</h3>
   <div class="controls" role="group" aria-label="Scenario controls">
@@ -203,7 +276,7 @@
       <div class="seg" id="speedSeg"></div></div>
     <div class="ctl">&nbsp;
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn" id="demoBtn" style="background:var(--good);border-color:var(--good)">&#9654; Start 90-second demo</button>
+        <button class="btn" id="demoBtn" style="background:var(--good);border-color:var(--good)">&#9654; Start 100-second demo</button>
         <button class="btn" id="playBtn">Pause</button>
         <button class="btn ghost" id="restartBtn">Restart</button>
         <button class="btn ghost" id="badDayBtn" title="Replay a day where today's plan fails">Next bad day</button>
@@ -235,6 +308,7 @@
     <span><i class="dot" style="background:#cbd5e1"></i>Snow on path</span>
     <span>Outlined train = the one the plan told the rider to catch</span>
   </div>
+  <p class="how"><b>How to use it.</b> Pick a <b>transfer point</b>, a <b>rider</b> (Nadia uses a walker, Amir and Sarah walk fast) and the <b>weather</b>. Both panels replay the same day with the same delays and snow; only the plan differs. <b>Start 100-second demo</b> plays the guided story with captions (arrow keys skip, Esc exits). <b>Pause</b>/<b>Restart</b> control playback; <b>Playback speed</b> sets how fast time runs; the slider under the panels scrubs through the trip. <b>Next bad day</b> finds another day where today's plan fails; <b>Random day</b> shows any day, good or bad.</p>
 
   <h3 class="sec">What the simulator says over 1,500 simulated days</h3>
   <div class="kpis" id="kpis"></div>
@@ -251,8 +325,9 @@
       <div class="note" id="chartNote"></div>
     </div>
   </div>
+  <p class="how"><b>What these show.</b> The four cards compare today with the twin over 1,500 simulated days against the deck targets (green = target met). The table shows every rider type, so you can check that no one is worse off. The stress test shows how transfer success falls as the weather worsens: today's plan collapses, the twin's plan degrades slowly.</p>
 
-  <h3 class="sec">Test our assumptions (these are the levers a judge can push on)</h3>
+  <h3 class="sec">Test our assumptions</h3>
   <div class="card">
     <div class="presets">
       <button class="btn ghost" data-preset="pess">Pessimistic: twin delivers half the gain</button>
@@ -268,12 +343,11 @@
     <svg id="tornado" viewBox="0 0 640 230" width="100%" role="img" aria-label="Sensitivity of transfer success to each assumption"></svg>
     <div class="note" id="tornadoNote"></div>
   </div>
-
-  <h3 class="sec">Judge Q&amp;A: likely questions, with evidence</h3>
-  <div class="qa" id="qa"></div>
+  <p class="how"><b>How to read it.</b> Each bar moves one assumption from its low to its high value while the others stay put. The longer the bar, the more the result depends on that assumption, so that is what we validate first with real data in months 0-9.</p>
 
   <h3 class="sec">Business case (from our deck)</h3>
   <div class="biz" id="biz"></div>
+  <p class="how"><b>What these are.</b> Figures from our slides, not from the simulator: what it costs to prove the twin, what it costs to run, the 5-year cash return to the City, and the value of riders' time, kept separate because it is not City cash.</p>
 </main>
 <footer>
   Prototype by ABZ Consulting (Group C2) for the Telfer Internal Case Competition. All service levels, walking distances, delays and cancellation effects are dummy values for illustration, except where marked as taken from our deck (Route 98 about 13% and Route 99 about 22% cancellations, 467 of 520 buses available, budget and ROI figures). The real build would calibrate to OC Transpo GTFS Realtime, tap-on and tap-off data and GeoOttawa winter layers.
@@ -281,7 +355,10 @@
 </footer>
 
 <div id="demoBar" role="status" aria-live="polite"><div class="prog" id="demoProg"></div><span class="step" id="demoStep"></span><div class="cap" id="demoCap"></div><button id="demoNext" type="button">Next &rarr;</button><button id="demoExit" type="button">Exit (Esc)</button></div>
+<script src="vendor/leaflet.js"></script>
 <script src="model.js"></script>
+<script src="data/ottawa-net.js"></script>
+<script src="reroute.js"></script>
 <script src="map.js"></script>
 <script src="app.js"></script>
 </body>
