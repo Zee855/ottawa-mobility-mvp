@@ -17,3 +17,6 @@ Working prototype for **ABZ Consulting (Group C2)**, Telfer Internal Case Compet
 
 No build step, no dependencies. `model.js` = pure model (assumptions in CONFIG), `app.js` = UI/animation.
 Backlog and log: `IMPROVEMENTS.md`. Visual approach inspired by GovTech Singapore style bus-simulation twins.
+
+## v0.4 layout (Reroute-style)
+Top: scenario, service, weather and direction bar, then a KPI strip (riders per day, stranded, outcome chips, CSV export). Middle: schematic Ottawa map with a Layers panel and a Summary of the selected stop on the right. Below: the minute-by-minute transfer view, stress test, assumption sliders, tornado chart, judge Q&A and business case. Map shape, stop IDs and volumes are dummy data. Reference: GovTech Singapore's Reroute (tech.gov.sg TechNews, 20 March 2019).

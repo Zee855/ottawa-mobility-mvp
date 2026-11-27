@@ -129,14 +129,16 @@
   // Monte Carlo over n days for one cell. Paired draws: same seed for both plans.
   function monteCarlo(cfg, mode, hubKey, personaKey, snow, n, seed) {
     var r = mulberry32((seed || 1) * 7919 + snow * 101 + (hubKey === 'hurdman' ? 1 : 2) * 13);
-    var ok = 0, wait = 0, total = 0, canc = 0;
+    var ok = 0, wait = 0, total = 0, canc = 0, cancMiss = 0;
     for (var i = 0; i < n; i++) {
       var s = simulate(cfg, mode, hubKey, personaKey, snow, draw(r));
       if (s.connected) ok++;
       if (s.cancelled) canc++;
+      if (s.cancelled && !s.connected) cancMiss++;
       wait += s.wait; total += s.total;
     }
-    return { success: ok / n, wait: wait / n, total: total / n, cancelled: canc / n, n: n };
+    // outcomes are exclusive: connected, cancelMiss (bus cancelled and rider missed), missRan (bus ran, rider missed)
+    return { success: ok / n, wait: wait / n, total: total / n, cancelled: canc / n, cancelMiss: cancMiss / n, missRan: 1 - ok / n - cancMiss / n, n: n };
   }
 
   // Everything the dashboard shows for one hub + weather level

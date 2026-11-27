@@ -80,18 +80,118 @@
   #demoBar button{background:#fff;color:var(--maroon);border:0;border-radius:8px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer}
   #demoBar .prog{position:absolute;left:0;top:0;height:3px;background:#f0b4b4;width:0;transition:width .3s linear}
   footer{max-width:1240px;margin:0 auto;padding:0 18px 30px;color:var(--mute);font-size:12px}
+
+  /* ---- Reroute-style planner (map + layers + summary) ---- */
+  .rr{background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:0 2px 10px rgba(60,20,20,.12);overflow:hidden}
+  .rr-top{background:var(--maroon);color:#fff;display:flex;align-items:flex-end;gap:18px;padding:8px 16px 10px;flex-wrap:wrap}
+  .rr-brand{font-size:20px;font-weight:650;letter-spacing:.3px;padding-bottom:3px;margin-right:6px}
+  .rr-brand small{font-size:10px;opacity:.7;font-weight:400;vertical-align:top}
+  .rr-sel{display:flex;flex-direction:column;font-size:10px;color:#f0d9d9;gap:1px;min-width:150px;flex:0 1 230px}
+  .rr-sel select{background:transparent;color:#fff;border:0;border-bottom:1px solid rgba(255,255,255,.6);font:inherit;font-size:14px;padding:3px 0;cursor:pointer;width:100%}
+  .rr-sel select option{color:#222}
+  .rr-avatar{margin-left:auto;width:32px;height:32px;border-radius:50%;background:#fff;color:var(--maroon);font-weight:700;font-size:11px;display:flex;align-items:center;justify-content:center}
+  .rr-kpis{display:flex;align-items:center;gap:6px 20px;flex-wrap:wrap;padding:10px 16px;background:#fff;border-bottom:1px solid var(--line)}
+  .rr-big{display:flex;align-items:center;gap:8px}
+  .rr-big .n{font-size:36px;font-weight:300;line-height:1;color:#333}
+  .rr-big .l{font-size:10px;color:var(--mute);line-height:1.2}
+  .rr-big .n.sm{font-size:30px}
+  .rr-chip{display:flex;align-items:center;gap:8px}
+  .rr-chip .ic{width:28px;height:28px;border-radius:50%;border:2px solid;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex:none}
+  .rr-chip .t{font-size:12px;font-weight:600;line-height:1.15}
+  .rr-chip .t small{display:block;font-size:9.5px;color:var(--mute);font-weight:400}
+  .rr-csv{margin-left:auto}
+  .rr-dummy{font-size:9px;background:var(--rose);color:var(--maroon-d);padding:1px 6px;border-radius:99px;font-weight:700;vertical-align:middle}
+  .rr-body{display:grid;grid-template-columns:minmax(0,1fr) 380px;align-items:stretch}
+  @media (max-width:980px){.rr-body{grid-template-columns:1fr}}
+  .rr-map{position:relative;background:#e9ecee;align-self:start;touch-action:none;user-select:none}
+  @media (min-width:981px){.rr-side{max-height:540px;overflow:auto}}
+  .rr-map svg{display:block;width:100%;height:auto;cursor:grab}
+  .rr-map svg.drag{cursor:grabbing}
+  .rr-map canvas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+  .rr-tabs{position:absolute;left:10px;top:10px;display:flex;gap:0;background:#fff;border-radius:99px;box-shadow:0 1px 5px rgba(0,0,0,.25);overflow:hidden;z-index:3}
+  .rr-tabs button{border:0;background:#fff;padding:7px 14px;font:inherit;font-size:12px;cursor:pointer;color:#555;border-bottom:2px solid transparent}
+  .rr-tabs button.on{color:var(--ink);font-weight:600;border-bottom-color:var(--maroon)}
+  .rr-zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:3}
+  .rr-zoom button{width:32px;height:32px;border:0;border-radius:4px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);font-size:16px;cursor:pointer;color:#444}
+  .rr-tally{position:absolute;left:10px;top:52px;background:rgba(255,255,255,.94);border-radius:6px;padding:6px 10px;font-size:11px;box-shadow:0 1px 4px rgba(0,0,0,.25);z-index:3;max-width:60%}
+  .rr-tally b{font-size:14px}
+  .rr-note{position:absolute;right:10px;bottom:8px;font-size:10px;color:#6b7280;z-index:3;background:rgba(255,255,255,.7);padding:2px 6px;border-radius:4px}
+  .rr-side{border-left:1px solid var(--line);background:#fff;display:flex;flex-direction:column;min-width:0}
+  @media (max-width:980px){.rr-side{border-left:0;border-top:1px solid var(--line)}}
+  .rr-card h3{margin:0;padding:9px 16px;font-size:13px;font-weight:600;background:#f3ecea;color:var(--maroon-d);display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
+  .rr-layers{padding:4px 0}
+  .rr-lg{font-size:10px;letter-spacing:.8px;text-transform:uppercase;color:var(--mute);padding:8px 16px 2px}
+  .rr-ly{display:flex;align-items:center;gap:10px;padding:3px 16px;cursor:pointer;font-size:13px}
+  .rr-ly:hover{background:#faf6f4}
+  .rr-ly input{margin:0;accent-color:var(--maroon);width:16px;height:16px;cursor:pointer}
+  .rr-ly .sw{width:22px;height:6px;border-radius:3px;flex:none}
+  .rr-ly small{color:var(--mute);margin-left:auto;font-size:10px}
+  .rr-sumh{background:var(--maroon)!important;color:#fff!important;display:block!important;padding:10px 16px!important}
+  .rr-sumh .a{font-size:20px;font-weight:300;line-height:1.1}
+  .rr-sumh .b{font-size:12px;opacity:.85;margin-top:2px}
+  .rr-sumb{padding:12px 16px 14px;font-size:13px}
+  .rr-alt{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+  .rr-alt span.l{font-size:11px;color:var(--mute);width:72px}
+  .rr-pill{display:inline-block;padding:2px 9px;border-radius:3px;font-size:11.5px;font-weight:600;background:#e6e6e6;color:#999}
+  .rr-pill.on{background:#0f5f5a;color:#fff}.rr-pill.walk{background:#bfe6e2;color:#0b4a46}.rr-pill.bad{background:#f4c9c4;color:#8a1c12}.rr-pill.amb{background:#f6e2b3;color:#6b4a0a}
+  .rr-num{display:flex;align-items:center;gap:14px;margin:6px 0 8px}
+  .rr-num .n{font-size:38px;font-weight:300;line-height:1}
+  .rr-num .m{font-size:12px;line-height:1.5;color:#444}
+  .rr-tab2{display:grid;grid-template-columns:1fr 1fr;text-align:center;border-bottom:1px solid var(--line);font-size:11px;color:var(--mute)}
+  .rr-tab2 div{padding:5px 0}.rr-tab2 div.on{border-bottom:2px solid var(--maroon);color:var(--ink)}.rr-tab2 b{display:block;font-size:14px;color:var(--ink);font-weight:500}
+  .rr-out{background:#f5f1ef;padding:8px 10px;margin-top:0}
+  .rr-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed #ddd1cc;flex-wrap:wrap}
+  .rr-row:last-child{border-bottom:0}
+  .rr-row .ic{width:24px;height:24px;border-radius:50%;border:2px solid;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex:none}
+  .rr-row .c{font-size:12px;font-weight:600;min-width:84px}
+  .rr-ptab{width:100%;margin-top:10px;border-collapse:collapse;font-size:12px}
+  .rr-ptab td,.rr-ptab th{padding:4px 4px;border-bottom:1px solid var(--line)}
+  .rr-hint{font-size:11px;color:var(--mute);margin-top:8px;line-height:1.4}
+  @keyframes rrPulse{0%{opacity:.95;transform:scale(.4)}100%{opacity:0;transform:scale(2.4)}}
+  .rr-pulse{transform-box:fill-box;transform-origin:center;animation:rrPulse 1.5s ease-out forwards;pointer-events:none}
+  @keyframes rrRise{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-22px)}}
+  .rr-rise{animation:rrRise 1.8s ease-out forwards;pointer-events:none}
+  .stop{cursor:pointer}
+  @media (prefers-reduced-motion:reduce){.rr-pulse,.rr-rise{animation:none;opacity:0}}
 </style>
 </head>
 <body>
 <header>
   <div>
     <h1>Ottawa Mobility Digital Twin <span style="font-weight:400;opacity:.8">- Simulate first, launch second</span></h1>
-    <div class="sub">Working prototype: one transfer point, three personas, a winter scenario. Bus to O-Train, Routes 98 and 99.</div>
+    <div class="sub">Working prototype: network map with layers, then one transfer minute by minute. Bus to O-Train, Routes 98 and 99. Layout inspired by GovTech Singapore's Reroute.</div>
   </div>
   <span class="badge">DUMMY DATA - illustrative, not OC Transpo data</span>
 </header>
 
 <main>
+  <section class="rr" id="planner" aria-label="Transfer planner: map, layers and summary">
+    <div class="rr-top">
+      <div class="rr-brand">Transfer Twin<small>v0.4</small></div>
+      <label class="rr-sel">Scenario<select id="rrPlan"><option value="base">Today's timetable (no sync)</option><option value="opt" selected>With the digital twin</option></select></label>
+      <label class="rr-sel">Service<select id="rrSvc"></select></label>
+      <label class="rr-sel">Weather<select id="rrWx"></select></label>
+      <label class="rr-sel">Direction<select id="rrDir"><option>Bus to O-Train</option><option disabled>O-Train to bus (next phase)</option></select></label>
+      <span class="rr-avatar" title="ABZ Consulting, Group C2">ABZ</span>
+    </div>
+    <div class="rr-kpis" id="rrKpis"></div>
+    <div class="rr-body">
+      <div class="rr-map" id="rrMap">
+        <div class="rr-tabs" role="tablist"><button type="button" class="on" id="tabStop" role="tab">Select bus stop</button><button type="button" id="tabHub" role="tab">Select transfer hub</button></div>
+        <div class="rr-zoom"><button type="button" id="zIn" aria-label="Zoom in">+</button><button type="button" id="zOut" aria-label="Zoom out">&minus;</button><button type="button" id="zFit" aria-label="Focus on selected stop" title="Focus on selected stop">&#9678;</button></div>
+        <svg id="rrSvg" viewBox="0 0 960 600" role="img" aria-label="Schematic map of the Ottawa pilot: Routes 98 and 99, Line 1 and Line 2"></svg>
+        <canvas id="rrSnow"></canvas>
+        <div class="rr-tally" id="rrTally"></div>
+        <div class="rr-note">Schematic, not to scale. Stop IDs, volumes and sidewalk data are dummy.</div>
+      </div>
+      <aside class="rr-side">
+        <section class="rr-card"><h3>Layers</h3><div class="rr-layers" id="rrLayers"></div></section>
+        <section class="rr-card" id="rrSum"></section>
+      </aside>
+    </div>
+  </section>
+
+  <h3 class="sec">Zoom in: one rider, one transfer, minute by minute</h3>
   <div class="controls" role="group" aria-label="Scenario controls">
     <div class="ctl">Transfer point
       <div class="seg" id="hubSeg"></div></div>
@@ -103,7 +203,7 @@
       <div class="seg" id="speedSeg"></div></div>
     <div class="ctl">&nbsp;
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn" id="demoBtn" style="background:var(--good);border-color:var(--good)">&#9654; Start 75-second demo</button>
+        <button class="btn" id="demoBtn" style="background:var(--good);border-color:var(--good)">&#9654; Start 90-second demo</button>
         <button class="btn" id="playBtn">Pause</button>
         <button class="btn ghost" id="restartBtn">Restart</button>
         <button class="btn ghost" id="badDayBtn" title="Replay a day where today's plan fails">Next bad day</button>
@@ -182,6 +282,7 @@
 
 <div id="demoBar" role="status" aria-live="polite"><div class="prog" id="demoProg"></div><span class="step" id="demoStep"></span><div class="cap" id="demoCap"></div><button id="demoNext" type="button">Next &rarr;</button><button id="demoExit" type="button">Exit (Esc)</button></div>
 <script src="model.js"></script>
+<script src="map.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
