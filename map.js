@@ -101,7 +101,13 @@
   function shortName(n) { return n.replace('The Ottawa Hospital - ', 'Ottawa Hospital ').replace(' O-Train station', ' station'); }
   function simKeyFor(rk) { return rk + '|' + season + '|' + period; }
   function isSim(rk) { return simKey === simKeyFor(rk); }
-  function top3(rk) { return optFor(rk).variants.slice(0, 3); }
+  // the best option for each distinct street path (no detour, or one detour), so the 3 lines really differ on the map
+  function top3(rk) {
+    var seen = {}, out = [];
+    optFor(rk).variants.forEach(function (v) { var k = v.detour ? v.detour.gen : '-'; if (!seen[k] && out.length < 3) { seen[k] = 1; out.push(v); } });
+    return out;
+  }
+  function pathText(v) { return v.detour ? 'New path: detours to ' + shortName(v.detour.gen) : 'Same streets as today, fewer stops'; }
   // the three best options, plus the user's own pick if it is not one of them
   function drawList(rk) {
     var t = top3(rk).slice(), sel = variantFor(rk);
@@ -481,15 +487,16 @@
       return;
     }
     var selId = variantFor(rk).id, rankCur = o.variants.indexOf(cur) + 1;
-    var h = '<h3>Top 3 routes &middot; ' + ctx + '</h3>';
+    var h = '<h3>Top 3 different routes &middot; ' + ctx + '</h3><p class="rr-hint" style="margin:0 0 6px">Each option takes a different path on the map: the best version of each.</p>';
     top3(rk).forEach(function (v, r) {
       var gain = (cur.J - v.J) / cur.J * 100;
       h += '<div class="rr-opt3' + (v.id === selId ? ' on' : '') + '" style="border-color:' + rankCol(r) + '" data-v="' + v.id + '">' +
         '<div class="hd"><span class="rk" style="background:' + rankCol(r) + '">' + (r + 1) + '</span><b>' + v.label + '</b>' + (v.current ? ' <span class="rr-pill">today</span>' : '') + '</div>' +
+        '<div class="rr-path" style="color:' + rankCol(r) + '">' + pathText(v) + '</div>' +
         '<div class="mx"><span><b>' + fmt(v.riders) + '</b>riders</span><span><b>' + v.avgMin.toFixed(1) + '</b>min trip</span><span><b>' + v.buses + '</b>buses</span><span><b>' + v.perBusHour.toFixed(1) + '</b>per bus-hr</span></div>' +
         '<ul>' + reasons(rk, v, cur).map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' +
         '<div class="ps">' + personaLine(rk, v, cur) + '</div>' +
-        '<div class="ft">' + (v.current ? 'Score same as today' : 'Score <b>' + gain.toFixed(1) + '% better</b> than today') + '</div></div>';
+        '<div class="ft">' + (v.current ? 'Score same as today' : gain >= 0 ? 'Score <b>' + gain.toFixed(1) + '% better</b> than today' : 'Score ' + (-gain).toFixed(1) + '% worse than today (best on this path)') + '</div></div>';
     });
     h += '<p class="rr-hint" style="margin:6px 0 0">Today\'s route ranks #' + rankCur + ' of ' + o.variants.length + ' (grey dashed on the map). Click an option or its line to compare it with today below. <a href="#" id="rrSimAgain">Simulate again</a></p>';
     box.innerHTML = h;

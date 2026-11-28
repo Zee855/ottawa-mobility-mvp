@@ -175,6 +175,7 @@
   .rr-opt3{margin:8px 12px;border:2px solid;border-left-width:6px;border-radius:8px;padding:8px 10px;cursor:pointer;font-size:12px;opacity:.82}
   .rr-opt3.on{opacity:1;box-shadow:0 2px 10px rgba(0,0,0,.12)}
   .rr-opt3:hover{opacity:1}
+  .rr-opt3 .rr-path{font-weight:700;font-size:11.5px;margin:2px 0 4px}
   .rr-opt3 .hd{display:flex;gap:6px;align-items:flex-start;line-height:1.3}
   .rr-opt3 .rk{flex:none;width:20px;height:20px;border-radius:50%;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}
   .rr-opt3 .mx{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0;text-align:center}
@@ -233,7 +234,7 @@
 <main>
   <section class="rr" id="planner" aria-label="Transfer planner: map, layers and summary">
     <div class="rr-top">
-      <div class="rr-brand">Transfer Twin<small>v0.7</small></div>
+      <div class="rr-brand">Transfer Twin<small>v0.7.1</small></div>
       <label class="rr-sel">Scenario<select id="rrPlan"><option value="base">Today: timetable, no sync</option><option value="opt">Twin: sync buses to trains</option><option value="rr" selected>Twin: sync + reroute by demand</option></select></label>
       <label class="rr-sel">Service<select id="rrSvc"></select></label>
       <label class="rr-sel">Season<select id="rrSeason"></select></label>
@@ -394,10 +395,10 @@
 
 <div id="demoBar" role="status" aria-live="polite"><div class="prog" id="demoProg"></div><span class="step" id="demoStep"></span><div class="cap" id="demoCap"></div><button id="demoNext" type="button">Next &rarr;</button><button id="demoExit" type="button">Exit (Esc)</button></div>
 <script src="vendor/leaflet.js"></script>
-<script src="model.js?v=0.7.3"></script>
-<script src="data/ottawa-net.js?v=0.7.3"></script>
-<script src="reroute.js?v=0.7.3"></script>
-<script src="map.js?v=0.7.3"></script>
-<script src="app.js?v=0.7.3"></script>
+<script src="model.js?v=0.7.4"></script>
+<script src="data/ottawa-net.js?v=0.7.4"></script>
+<script src="reroute.js?v=0.7.4"></script>
+<script src="map.js?v=0.7.4"></script>
+<script src="app.js?v=0.7.4"></script>
 </body>
 </html>
