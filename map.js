@@ -406,8 +406,8 @@
     var f1 = function (x) { return x.toFixed(1); }, fi = function (x) { return fmt(x); };
     var rows = [
       ['Riders reached', cur.riders, nv.riders, true, fi, ''],
-      ['Riders the route no longer reaches', cur.lost, nv.lost, false, fi, ''],
-      ['Average door-to-train trip', cur.avgMin, nv.avgMin, false, f1, 'min'],
+      ['People too far from a stop to ride', cur.lost, nv.lost, false, fi, ''],
+      ['Average trip, home to train', cur.avgMin, nv.avgMin, false, f1, 'min'],
       ['Average walk to the stop', cur.avgWalkMin, nv.avgWalkMin, false, f1, 'min'],
       ['Stops served', cur.stops, nv.stops, null, fi, ''],
       ['Round trip (one bus)', cur.cycleMin, nv.cycleMin, false, f1, 'min'],
@@ -433,13 +433,13 @@
       return '<tr><td style="text-align:left"><b style="color:' + c.color + '">' + c.name + '</b><br><small>' + c.role + '</small></td><td style="text-align:left"><small>' + a.origin + '</small></td><td>' + t(a) + '</td><td><b>' + t(b) + '</b></td>' + dl + '<td style="text-align:left"><small>' + what + '</small></td></tr>';
     }).join('');
     box.innerHTML =
-      '<div class="rr-chh"><div><b>Simulated route change</b> <span class="rr-dummy">DUMMY DEMAND</span><br><small>' + ctx + '. Old route = today, grey dashed on the map. New route = green.</small></div>' +
+      '<div class="rr-chh"><div><b>Today vs the option you picked</b> <span class="rr-dummy">DUMMY DEMAND</span><br><small>' + ctx + '. Old = how the bus runs today (grey dashed line). New = the option you tapped.</small></div>' +
       '<label class="rr-sel">New route<select id="rrNewV">' + opts + '</select></label>' +
       '<button type="button" class="btn" id="rrResim">Re-run simulation</button></div>' +
       (nv.id === cur.id ? '<p class="rr-hint">The new route is the same as today\'s for this season and time. Pick another route shape above to test it.</p>' : '') +
       '<div class="rr-chg">' +
-      '<div><h4>Route metrics</h4><table class="rr-opt"><tr><th style="text-align:left">Metric (' + pe.name.replace(/ \(.*/, '') + ')</th><th>Old route</th><th>New route</th><th>Change</th></tr>' + rows + '</table></div>' +
-      '<div><h4>Each persona\'s trip to the O-Train</h4><table class="rr-opt"><tr><th style="text-align:left">Rider</th><th style="text-align:left">Starts at</th><th>Old</th><th>New</th><th>Change</th><th style="text-align:left">What changes</th></tr>' + prow + '</table>' + watch + '</div>' +
+      '<div><h4>What changes for the route</h4><table class="rr-opt"><tr><th style="text-align:left">Metric (' + pe.name.replace(/ \(.*/, '') + ')</th><th>Old route</th><th>New route</th><th>Change</th></tr>' + rows + '</table></div>' +
+      '<div><h4>What changes for 3 example riders going to the O-Train</h4><table class="rr-opt"><tr><th style="text-align:left">Rider</th><th style="text-align:left">Starts at</th><th>Old</th><th>New</th><th>Change</th><th style="text-align:left">What changes</th></tr>' + prow + '</table>' + watch + '</div>' +
       '</div>';
     $('rrNewV').onchange = function () { selectVariant(rk, this.value); };
     $('rrResim').onclick = simulate;
@@ -478,27 +478,37 @@
     var se = RR.SEASONS.filter(function (x) { return x.id === season; })[0], pe = RR.PERIODS.filter(function (x) { return x.id === period; })[0];
     var ctx = hc.bus + ' &middot; ' + se.name + ' &middot; ' + pe.name.replace(/ \(.*/, '');
     if (simulating) {
-      box.innerHTML = '<h3>Simulating ' + ctx + '</h3><div class="rr-simbar"><span>Testing ' + o.variants.length + ' route shapes on real streets with ' + fmt(o.evaluated) + ' simulated rider trips...</span><div class="bar"><i></i></div></div>';
+      box.innerHTML = '<h3>Testing ' + ctx + '...</h3><div class="rr-simbar"><span>Trying ' + o.variants.length + ' different ways to run this bus, with ' + fmt(o.evaluated) + ' pretend riders each...</span><div class="bar"><i></i></div></div>';
       return;
     }
     if (plan !== 'rr' || !isSim(rk)) {
-      box.innerHTML = '<h3>Find the most efficient route</h3><p class="rr-hint" style="margin:0 0 8px">The twin tests every route shape for <b>' + ctx + '</b>: keep all stops, merge quiet stops, or detour to a hospital, campus or arena. Then it ranks them by rider time, riders reached and buses used.</p><button type="button" class="btn rr-simgo" id="rrSimSide">&#9654; Simulate</button>';
+      box.innerHTML = '<h3>Could this bus route be better?</h3><ol class="rr-steps"><li>Pick a bus, season and time at the top.</li><li>Press <b>Simulate</b>.</li><li>See the 3 best routes on the map, in green, blue and orange, and what each one changes for riders.</li></ol><p class="rr-hint" style="margin:0 0 8px">Now showing: <b>' + ctx + '</b></p><button type="button" class="btn rr-simgo" id="rrSimSide">&#9654; Simulate</button>';
       $('rrSimSide').onclick = simulate;
       return;
     }
-    var selId = variantFor(rk).id, rankCur = o.variants.indexOf(cur) + 1;
-    var h = '<h3>Top 3 different routes &middot; ' + ctx + '</h3><p class="rr-hint" style="margin:0 0 6px">Each option takes a different path on the map: the best version of each.</p>';
+    var selId = variantFor(rk).id, rankCur = o.variants.indexOf(cur) + 1, COLN = ['Green', 'Blue', 'Orange'];
+    var h = '<h3>3 ways to run ' + hc.bus + ' &middot; ' + se.name + ', ' + pe.name.replace(/ \(.*/, '') + '</h3>' +
+      '<div class="rr-legend"><span><i style="border-top:3px dashed #6b7280"></i>Today</span>' + COLN.map(function (c, r) { return '<span><i style="background:' + rankCol(r) + '"></i>Option ' + (r + 1) + '</span>'; }).join('') + '</div>';
     top3(rk).forEach(function (v, r) {
       var gain = (cur.J - v.J) / cur.J * 100;
+      var title = (v.detour ? 'Add a stop at ' + shortName(v.detour.gen) : 'Keep the same streets') + (v.skipped.length ? ', skip ' + v.skipped.length + ' quiet stops' : '');
+      var verdict = v.current ? 'This is how the bus runs today.' : gain >= 0.05 ? (r === 0 ? '<b>Best choice.</b> ' : '<b>Also better than today.</b> ') + 'Overall ' + gain.toFixed(1) + '% better for riders and the city.' : 'Best way to use this path, but slightly worse than today overall.';
+      var dr = v.riders - cur.riders, dt = v.avgMin - cur.avgMin, db = v.buses - cur.buses;
+      function chip(lbl, txt, good) { return '<span class="rr-ch ' + (good == null ? '' : good ? 'up' : 'down') + '"><small>' + lbl + '</small>' + txt + '</span>'; }
       h += '<div class="rr-opt3' + (v.id === selId ? ' on' : '') + '" style="border-color:' + rankCol(r) + '" data-v="' + v.id + '">' +
-        '<div class="hd"><span class="rk" style="background:' + rankCol(r) + '">' + (r + 1) + '</span><b>' + v.label + '</b>' + (v.current ? ' <span class="rr-pill">today</span>' : '') + '</div>' +
-        '<div class="rr-path" style="color:' + rankCol(r) + '">' + pathText(v) + '</div>' +
-        '<div class="mx"><span><b>' + fmt(v.riders) + '</b>riders</span><span><b>' + v.avgMin.toFixed(1) + '</b>min trip</span><span><b>' + v.buses + '</b>buses</span><span><b>' + v.perBusHour.toFixed(1) + '</b>per bus-hr</span></div>' +
-        '<ul>' + reasons(rk, v, cur).map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' +
-        '<div class="ps">' + personaLine(rk, v, cur) + '</div>' +
-        '<div class="ft">' + (v.current ? 'Score same as today' : gain >= 0 ? 'Score <b>' + gain.toFixed(1) + '% better</b> than today' : 'Score ' + (-gain).toFixed(1) + '% worse than today (best on this path)') + '</div></div>';
+        '<div class="hd"><span class="rk" style="background:' + rankCol(r) + '">' + (r + 1) + '</span><div><small style="color:' + rankCol(r) + '">' + COLN[r] + ' line on the map</small><b>' + title + '</b></div></div>' +
+        '<p class="rr-verdict">' + verdict + '</p>' +
+        '<div class="rr-chips">' +
+          chip('People who can ride', Math.round(dr) ? (dr > 0 ? '+' : '&minus;') + fmt(Math.abs(dr)) : 'same', Math.round(dr) ? dr > 0 : null) +
+          chip('Average trip', Math.abs(dt) >= 0.1 ? (dt > 0 ? '+' : '&minus;') + Math.abs(dt).toFixed(1) + ' min' : 'same', Math.abs(dt) >= 0.1 ? dt < 0 : null) +
+          chip('Buses needed', db ? (db > 0 ? '+' : '&minus;') + Math.abs(db) : 'same', db ? db < 0 : null) +
+        '</div>' +
+        '<div class="rr-who"><small>How it changes each rider\'s trip</small>' + personaLine(rk, v, cur) + '</div>' +
+        '<details class="rr-why" onclick="event.stopPropagation()"><summary>Why? See the details</summary><ul>' + reasons(rk, v, cur).map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' +
+          '<p>' + fmt(v.riders) + ' riders &middot; ' + v.avgMin.toFixed(1) + ' min average trip &middot; ' + v.buses + ' buses &middot; ' + v.perBusHour.toFixed(1) + ' riders per bus-hour</p></details>' +
+        '</div>';
     });
-    h += '<p class="rr-hint" style="margin:6px 0 0">Today\'s route ranks #' + rankCur + ' of ' + o.variants.length + ' (grey dashed on the map). Click an option or its line to compare it with today below. <a href="#" id="rrSimAgain">Simulate again</a></p>';
+    h += '<p class="rr-hint" style="margin:6px 0 0">Tap an option to see it next to today\'s route below. Out of ' + o.variants.length + ' layouts tested, today\'s route came #' + rankCur + '. <a href="#" id="rrSimAgain">Run again</a></p>';
     box.innerHTML = h;
     Array.prototype.forEach.call(box.querySelectorAll('.rr-opt3'), function (el) { el.onclick = function () { selectVariant(rk, el.getAttribute('data-v')); }; });
     $('rrSimAgain').onclick = function (e) { e.preventDefault(); simulate(); };

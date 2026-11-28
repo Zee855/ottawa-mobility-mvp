@@ -40,3 +40,4 @@ Reference: GovTech Singapore bus-simulation / digital-twin style (animated vehic
 
 - v0.6: simulated route change. Picking a service, season or time re-runs the optimizer, draws old route (grey dashed) vs new route (green, animated) with removed stops marked, and compares route metrics and each persona's own trip (boarding stop, walk, door-to-train time) with an accessibility watch-out.
 - v0.7: Simulate button. Ranks every route shape, draws the top 3 on the map in different colours (today grey dashed, removed stops as coloured x), and the side panel explains why each wins with metrics and per-persona impact.
+- v0.8: plain-language Simulate panel (map colour legend, 3 steps, simple titles, one-line verdict, vs-today chips, details folded away); top 3 now 3 different street paths
