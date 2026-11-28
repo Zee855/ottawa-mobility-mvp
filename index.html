@@ -125,6 +125,22 @@
   .rr-opt tr.best td{background:#eef7f1}
   .rr-opt tr.shown td{outline:2px solid var(--good);outline-offset:-2px}
   .rr-opt .btn{padding:3px 8px;font-size:11.5px}
+  .rr-opt td.up{color:#2f7d5b;font-weight:600}.rr-opt td.down{color:#b42318;font-weight:600}
+  .rr-change{border-top:1px solid var(--line);padding:14px 16px;background:#fff}
+  .rr-chh{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;margin-bottom:10px}
+  .rr-chh>div{flex:1;min-width:240px}.rr-chh small{color:var(--mute)}
+  .rr-chh .rr-sel{color:var(--mute);flex:0 1 420px}
+  .rr-chh .rr-sel select{color:#222;border-bottom-color:#2f7d5b;font-weight:600}
+  .rr-chg{display:grid;grid-template-columns:minmax(300px,1fr) minmax(420px,1.5fr);gap:18px}
+  @media (max-width:900px){.rr-chg{grid-template-columns:1fr}}
+  .rr-chg h4{margin:0 0 6px;font-size:13px}
+  .rr-watch{margin-top:8px;padding:8px 10px;border-left:3px solid #b7791f;background:#fff8eb;font-size:12px}
+  .rr-simbar{padding:10px 0}.rr-simbar span{display:block;color:var(--mute);font-size:12px;margin:2px 0 8px}
+  .rr-simbar .bar{height:6px;background:#eef0f3;border-radius:3px;overflow:hidden}
+  .rr-simbar .bar i{display:block;height:100%;width:0;background:#2f7d5b;animation:rrsim .9s linear forwards}
+  @keyframes rrsim{to{width:100%}}
+  .rr-x{display:flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:#b42318;color:#fff;font:700 13px/1 sans-serif;box-shadow:0 0 0 2px #fff}
+  .rr-tt-new{background:#2f7d5b;color:#fff;border:0;font-weight:700}.rr-tt-old{background:#6b7280;color:#fff;border:0;font-weight:700}
   .how{font-size:12.5px;color:#5c4b4b;margin:6px 2px 0;line-height:1.5}
   .how b{color:var(--ink)}
   .how-list{font-size:12.5px;color:#5c4b4b;margin:6px 0 0;padding-left:18px;line-height:1.55}
@@ -199,7 +215,7 @@
 <main>
   <section class="rr" id="planner" aria-label="Transfer planner: map, layers and summary">
     <div class="rr-top">
-      <div class="rr-brand">Transfer Twin<small>v0.5</small></div>
+      <div class="rr-brand">Transfer Twin<small>v0.6</small></div>
       <label class="rr-sel">Scenario<select id="rrPlan"><option value="base">Today: timetable, no sync</option><option value="opt">Twin: sync buses to trains</option><option value="rr" selected>Twin: sync + reroute by demand</option></select></label>
       <label class="rr-sel">Service<select id="rrSvc"></select></label>
       <label class="rr-sel">Season<select id="rrSeason"></select></label>
@@ -222,7 +238,9 @@
         <section class="rr-card" id="rrSum"></section>
       </aside>
     </div>
+    <div class="rr-change" id="rrChange"></div>
   </section>
+  <p class="how"><b>Route change panel.</b> Picking a <b>Service</b>, <b>Season</b> or <b>Time of day</b> runs the simulation again. The twin tests every route shape, then puts the winner (green) on the map next to today's route (grey dashed). Removed stops show as &times;. The tables compare old and new route metrics, then trace each persona's own trip: where they board, how far they walk and how long they take to reach the train. Use <b>New route</b> to test any other shape. If the new route hurts a rider who can least afford it, the twin flags it.</p>
   <p class="how"><b>How to read this.</b> <b>Scenario</b> picks the plan: today's timetable, the twin timing buses to trains, or the twin also reshaping the route to where riders are. <b>Service</b> picks Route 98 (to Line 1 at Hurdman) or Route 99 (to Line 2 at Greenboro). <b>Season</b> and <b>Time of day</b> change rider demand (campuses empty in summer, arenas fill in winter evenings). <b>Weather today</b> changes bus delays, cancellations and walking speed. The <b>top strip</b> counts riders reached, riders who miss their train, buses needed and riders per bus-hour. On the <b>map</b>, click any stop for its summary on the right; <b>Select transfer hub</b> jumps to the hub instead; &#9678; zooms to the selected stop. <b>Layers</b> switch map information on and off. <b>Download CSV</b> exports every result for this route.</p>
 
   <h3 class="sec">Reroute by demand and season: which route shape works best?</h3>
@@ -356,10 +374,10 @@
 
 <div id="demoBar" role="status" aria-live="polite"><div class="prog" id="demoProg"></div><span class="step" id="demoStep"></span><div class="cap" id="demoCap"></div><button id="demoNext" type="button">Next &rarr;</button><button id="demoExit" type="button">Exit (Esc)</button></div>
 <script src="vendor/leaflet.js"></script>
-<script src="model.js"></script>
-<script src="data/ottawa-net.js"></script>
-<script src="reroute.js"></script>
-<script src="map.js"></script>
-<script src="app.js"></script>
+<script src="model.js?v=0.6"></script>
+<script src="data/ottawa-net.js?v=0.6"></script>
+<script src="reroute.js?v=0.6"></script>
+<script src="map.js?v=0.6"></script>
+<script src="app.js?v=0.6"></script>
 </body>
 </html>

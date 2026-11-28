@@ -72,7 +72,7 @@
     { k: 'access', label: 'Stop accessibility', sw: '#1d4ed8', on: false, dummy: true }
   ];
   var layerOn = {}; LAYERS.forEach(function (l) { if (l.k) layerOn[l.k] = l.on; });
-  var map, G = {}, tally = { ok: 0, miss: 0, cancel: 0 };
+  var map, G = {}, tally = { ok: 0, miss: 0, cancel: 0 }, routeLine = {}, simulating = false, newLine = null, simTimer = null;
 
   // ---------- outcomes from the transfer model ----------
   function sync() { return plan === 'base' ? 'base' : 'opt'; }
@@ -118,7 +118,7 @@
     Object.keys(NET.routes).forEach(function (rk) {
       var R = NET.routes[rk];
       L.polyline(R.geom, { pane: 'pRoutes', color: '#fff', weight: 8, opacity: 0.9 }).addTo(G.routes);
-      L.polyline(R.geom, { pane: 'pRoutes', color: '#7a1c1c', weight: 4.5, opacity: 0.9 }).addTo(G.routes);
+      routeLine[rk] = L.polyline(R.geom, { pane: 'pRoutes', color: '#7a1c1c', weight: 4.5, opacity: 0.9 }).addTo(G.routes);
       L.marker(R.geom[0], { pane: 'pStops', icon: L.divIcon({ className: '', html: '<span class="rr-rbadge">' + rk.slice(1) + '</span>', iconSize: [30, 18], iconAnchor: [15, 26] }) }).addTo(G.routes);
     });
     // O-Train
@@ -169,9 +169,26 @@
       L.marker(ll(cur), { pane: 'pSel', interactive: false, icon: L.divIcon({ className: '', html: '<span class="rr-tag">' + (cur.kind === 'cand' ? cur.name.replace(' station', '') : cur.ref) + '</span>', iconSize: [80, 20], iconAnchor: [40, 34] }) }).addTo(G.sel);
     }
     // optimized route: detour path and merged stops
-    G.reroute.clearLayers();
+    G.reroute.clearLayers(); newLine = null;
     Object.keys(NET.routes).forEach(function (rk) {
-      var v = optFor(rk).best, show = plan === 'rr' ? shown[rk] : v;
+      var v = optFor(rk).best, show = plan === 'rr' ? shown[rk] : v, cur = optFor(rk).current;
+      var changed = plan === 'rr' && show.id !== cur.id, focus = rk === ROUTE_OF[snap.hub];
+      // old vs new: today's line turns grey dashed, the simulated new line is drawn solid green on top
+      routeLine[rk].setStyle(changed ? { color: '#8a8f98', dashArray: '7 7', weight: 4, opacity: 1 } : { color: '#7a1c1c', dashArray: null, weight: 4.5, opacity: 0.9 });
+      routeLine[rk].unbindTooltip();
+      if (changed) {
+        routeLine[rk].bindTooltip('OLD route (today)', { permanent: focus, direction: 'bottom', className: 'rr-tt rr-tt-old', offset: [0, 10] });
+        var pts = paths[rk] || routePts(rk);
+        L.polyline(pts, { pane: 'pRoutes', color: '#fff', weight: 10, opacity: 0.9 }).addTo(G.reroute);
+        var nl = L.polyline(pts, { pane: 'pRoutes', color: '#2f7d5b', weight: 5.5 }).addTo(G.reroute);
+        if (focus) newLine = { line: nl, pts: pts };
+        nl.bindTooltip('NEW route: ' + show.label, { permanent: focus, direction: 'top', className: 'rr-tt rr-tt-new', offset: [0, -10] });
+        show.skipped.forEach(function (i) {
+          var s = NET.routes[rk].stops[i];
+          L.marker([s.lat, s.lon], { pane: 'pSel', icon: L.divIcon({ className: '', html: '<span class="rr-x">&times;</span>', iconSize: [16, 16], iconAnchor: [8, 8] }) })
+            .bindTooltip('Removed in the new route: ' + s.n + ' (riders walk to the next stop)').addTo(G.reroute);
+        });
+      }
       if (show.detour) {
         L.polyline(show.detour.geom, { pane: 'pRoutes', color: '#fff', weight: 9 }).addTo(G.reroute);
         L.polyline(show.detour.geom, { pane: 'pRoutes', color: '#2f7d5b', weight: 5, dashArray: plan === 'rr' ? null : '8 6' }).addTo(G.reroute)
@@ -350,8 +367,75 @@
     var b = o.best, d = b.riders - cur.riders;
     $('rrOptNote').innerHTML = 'Simulated ' + fmt(o.evaluated) + ' rider trips across ' + o.variants.length + ' route variants in about a second. Best for ' + se.name.toLowerCase() + ', ' + pe.name.replace(/ \(.*/, '') + ': <b>' + b.label + '</b>. It reaches ' + (Math.round(d) === 0 ? 'the same riders' : d > 0 ? fmt(d) + ' more riders' : fmt(-d) + ' fewer riders') + ' with ' + b.buses + ' buses instead of ' + cur.buses + ' (' + b.perBusHour.toFixed(1) + ' vs ' + cur.perBusHour.toFixed(1) + ' riders per bus-hour). Score = rider minutes + 90 min for every rider the route no longer reaches + bus-hours converted at $20/hr; lower is better.';
     Array.prototype.forEach.call(box.querySelectorAll('[data-v]'), function (btn) {
-      btn.onclick = function () { shownVariant = { rk: rk, id: btn.getAttribute('data-v') }; setPlan('rr', true); fitService(); $('planner').scrollIntoView({ behavior: 'smooth' }); };
+      btn.onclick = function () { shownVariant = { rk: rk, id: btn.getAttribute('data-v') }; plan = 'rr'; simulateChange(); $('planner').scrollIntoView({ behavior: 'smooth' }); };
     });
+  }
+
+  // ---------- route change: old vs new, per route and per persona ----------
+  function renderChange() {
+    var box = $('rrChange'); if (!box) return;
+    var rk = ROUTE_OF[snap.hub], o = optFor(rk), cur = o.current, nv = plan === 'rr' ? variantFor(rk) : o.best, hc = snap.cfg.hubs[snap.hub];
+    var se = RR.SEASONS.filter(function (x) { return x.id === season; })[0], pe = RR.PERIODS.filter(function (x) { return x.id === period; })[0];
+    var ctx = hc.bus + ' &middot; ' + se.name + ' &middot; ' + pe.name.replace(/ \(.*/, '');
+    if (simulating) {
+      box.innerHTML = '<div class="rr-simbar"><b>Simulating a route change for ' + ctx + '...</b><span>' + fmt(o.evaluated) + ' rider trips across ' + o.variants.length + ' route shapes, then today\'s route vs the winner</span><div class="bar"><i></i></div></div>';
+      return;
+    }
+    var opts = o.variants.map(function (v) { return '<option value="' + v.id + '"' + (v.id === nv.id ? ' selected' : '') + '>' + (o.variants.indexOf(v) + 1) + '. ' + v.label + (v === o.best ? ' (best)' : '') + (v.current ? ' (today)' : '') + '</option>'; }).join('');
+    function d(a, b, higherBetter, f, unit) {
+      var x = b - a, good = higherBetter ? x > 0 : x < 0, zero = Math.abs(x) < (unit === 'min' ? 0.05 : 0.5);
+      return '<td class="' + (zero ? '' : good ? 'up' : 'down') + '">' + (zero ? '&ndash;' : (x > 0 ? '+' : '&minus;') + f(Math.abs(x)) + (unit ? ' ' + unit : '')) + '</td>';
+    }
+    var f1 = function (x) { return x.toFixed(1); }, fi = function (x) { return fmt(x); };
+    var rows = [
+      ['Riders reached', cur.riders, nv.riders, true, fi, ''],
+      ['Riders the route no longer reaches', cur.lost, nv.lost, false, fi, ''],
+      ['Average door-to-train trip', cur.avgMin, nv.avgMin, false, f1, 'min'],
+      ['Average walk to the stop', cur.avgWalkMin, nv.avgWalkMin, false, f1, 'min'],
+      ['Stops served', cur.stops, nv.stops, null, fi, ''],
+      ['Round trip (one bus)', cur.cycleMin, nv.cycleMin, false, f1, 'min'],
+      ['Buses needed', cur.buses, nv.buses, false, fi, ''],
+      ['Riders per bus-hour', cur.perBusHour, nv.perBusHour, true, f1, '']
+    ].map(function (r) {
+      return '<tr><td style="text-align:left">' + r[0] + '</td><td>' + r[4](r[1]) + (r[5] ? ' ' + r[5] : '') + '</td><td><b>' + r[4](r[2]) + (r[5] ? ' ' + r[5] : '') + '</b></td>' + (r[3] === null ? '<td>' + (r[2] - r[1] ? (r[2] > r[1] ? '+' : '&minus;') + Math.abs(r[2] - r[1]) : '&ndash;') + '</td>' : d(r[1], r[2], r[3], r[4], r[5])) + '</tr>';
+    }).join('');
+    var watch = '';
+    var prow = ['nadia', 'amir', 'sarah'].map(function (pk) {
+      var c = snap.cfg.personas[pk], po = { pTransfer: snap.sum.personas[pk][sync()].success, trainHeadway: hc.headway };
+      var a = RR.personaTrip(rk, cur, season, period, pk, po), b = RR.personaTrip(rk, nv, season, period, pk, po);
+      var what;
+      if (!b.reached) what = 'Out of walking range (' + (b.walkM / 1000).toFixed(1) + ' km to the nearest stop): needs Para Transpo or a car';
+      else if (!a.reached) what = 'Newly reached: boards at ' + b.boardAt;
+      else if (b.boardAt !== a.boardAt) what = 'Stop removed: walks to ' + b.boardAt + ' (' + Math.round(a.walkM) + ' &rarr; ' + Math.round(b.walkM) + ' m)';
+      else if (b.totalMin < a.totalMin - 0.05) what = 'Same stop, faster bus (fewer stops on the way)';
+      else if (b.totalMin > a.totalMin + 0.05) what = 'Same stop, longer ride (the detour adds distance)';
+      else what = 'No change';
+      if (pk === 'nadia' && b.reached && b.totalMin - a.totalMin > 3) watch = '<div class="rr-watch"><b>Watch-out the twin flags:</b> Nadia walks ' + Math.round(b.walkM) + ' m with a walker instead of ' + Math.round(a.walkM) + ' m (+' + (b.walkMin - a.walkMin).toFixed(1) + ' min). Recommendation: keep ' + a.boardAt + ' as an on-request accessible stop, so the faster route does not cost the riders who can least afford it.</div>';
+      var t = function (x) { return x.reached ? x.totalMin.toFixed(1) + ' min' : 'not reached'; };
+      var dl = a.reached && b.reached ? d(a.totalMin, b.totalMin, false, f1, 'min') : '<td class="' + (b.reached ? 'up' : 'down') + '">' + (b.reached ? 'now served' : 'lost') + '</td>';
+      return '<tr><td style="text-align:left"><b style="color:' + c.color + '">' + c.name + '</b><br><small>' + c.role + '</small></td><td style="text-align:left"><small>' + a.origin + '</small></td><td>' + t(a) + '</td><td><b>' + t(b) + '</b></td>' + dl + '<td style="text-align:left"><small>' + what + '</small></td></tr>';
+    }).join('');
+    box.innerHTML =
+      '<div class="rr-chh"><div><b>Simulated route change</b> <span class="rr-dummy">DUMMY DEMAND</span><br><small>' + ctx + '. Old route = today, grey dashed on the map. New route = green.</small></div>' +
+      '<label class="rr-sel">New route<select id="rrNewV">' + opts + '</select></label>' +
+      '<button type="button" class="btn" id="rrResim">Re-run simulation</button></div>' +
+      (nv.id === cur.id ? '<p class="rr-hint">The new route is the same as today\'s for this season and time. Pick another route shape above to test it.</p>' : '') +
+      '<div class="rr-chg">' +
+      '<div><h4>Route metrics</h4><table class="rr-opt"><tr><th style="text-align:left">Metric (' + pe.name.replace(/ \(.*/, '') + ')</th><th>Old route</th><th>New route</th><th>Change</th></tr>' + rows + '</table></div>' +
+      '<div><h4>Each persona\'s trip to the O-Train</h4><table class="rr-opt"><tr><th style="text-align:left">Rider</th><th style="text-align:left">Starts at</th><th>Old</th><th>New</th><th>Change</th><th style="text-align:left">What changes</th></tr>' + prow + '</table>' + watch + '</div>' +
+      '</div>';
+    $('rrNewV').onchange = function () { shownVariant = { rk: rk, id: this.value }; if (plan !== 'rr') plan = 'rr'; simulateChange(); };
+    $('rrResim').onclick = simulateChange;
+  }
+  function simulateChange() {
+    simulating = true; renderChange(); clearTimeout(simTimer);
+    simTimer = setTimeout(function () {
+      simulating = false; $('rrPlan').value = plan; refreshAll(); fitService();
+      if (newLine) { // draw the new route along the street, start to end
+        var pts = newLine.pts, ln = newLine.line, t0 = performance.now();
+        (function step(now) { var f = Math.min(1, (now - t0) / 1400); ln.setLatLngs(pts.slice(0, Math.max(2, Math.ceil(f * pts.length)))); if (f < 1 && newLine && newLine.line === ln) requestAnimationFrame(step); })(t0);
+      }
+    }, 900);
   }
 
   // ---------- live vehicles, transfer events, snow ----------
@@ -434,7 +518,7 @@
   // ---------- update ----------
   function refreshAll() {
     Object.keys(NET.routes).forEach(function (rk) { paths[rk] = routePts(rk); });
-    drawDynamic(); renderKpis(); renderSummary(); renderOptimizer();
+    drawDynamic(); renderKpis(); renderSummary(); renderOptimizer(); renderChange();
   }
   function setPlan(p, keepVariant) {
     plan = p; $('rrPlan').value = p; if (!keepVariant) shownVariant = null; resetTally(); refreshAll();
@@ -445,10 +529,10 @@
     $('rrSvc').value = s.hub; $('rrWx').value = String(s.snow);
     var cur = stopById(sel);
     if (!cur || (cur.hub && cur.hub !== s.hub)) sel = hubStopId(s.hub);
-    if (hubChanged) shownVariant = null;
+    if (hubChanged) { shownVariant = null; plan = 'rr'; $('rrPlan').value = 'rr'; }
     refreshAll();
     if (first) { resetTally(); }
-    if (hubChanged) fitService();
+    if (hubChanged) { fitService(); simulateChange(); }
   }
   function boot() {
     buildLayers(); build();
@@ -463,8 +547,8 @@
     $('rrSvc').onchange = function () { resetTally(); window.OttawaApp.setScenario(this.value, snap.persona, snap.snow); };
     $('rrWx').onchange = function () { resetTally(); window.OttawaApp.setScenario(snap.hub, snap.persona, Number(this.value)); };
     $('rrPlan').onchange = function () { setPlan(this.value); };
-    $('rrSeason').onchange = function () { season = this.value; shownVariant = null; resetTally(); refreshAll(); };
-    $('rrPeriod').onchange = function () { period = this.value; shownVariant = null; resetTally(); refreshAll(); };
+    $('rrSeason').onchange = function () { season = this.value; shownVariant = null; resetTally(); refreshAll(); if (plan === 'rr') simulateChange(); };
+    $('rrPeriod').onchange = function () { period = this.value; shownVariant = null; resetTally(); refreshAll(); if (plan === 'rr') simulateChange(); };
     window.OttawaApp.onUpdate(function (s) { var changed = !snap || snap.hub !== s.hub || snap.snow !== s.snow; update(s); if (changed) resetTally(); });
     fitService();
     requestAnimationFrame(frame);

@@ -136,6 +136,42 @@
     };
   }
 
+  // One persona's trip on a route variant (deterministic, average day). Origins are real places on each route.
+  // Nadia lives by a quiet stop that merging can remove (the honest trade-off), Amir starts at a campus, Sarah commutes.
+  var PERSONA_TRIP = {
+    r98: { nadia: { stop: 14 }, amir: { gen: 'Carleton University' }, sarah: { stop: 5 } },
+    r99: { nadia: { stop: 12 }, amir: { stop: 4 }, sarah: { stop: 1 } }
+  };
+  var PERSONA_WALK = { nadia: { speed: 0.55, reach: 450 }, amir: { speed: 1.35, reach: 900 }, sarah: { speed: 1.40, reach: 900 } };
+  function personaTrip(rk, v, season, period, pk, opts) {
+    opts = opts || {};
+    var R = NET.routes[rk], se = SEASONS.filter(function (s) { return s.id === season; })[0], pe = PERIODS.filter(function (p) { return p.id === period; })[0];
+    var o = PERSONA_TRIP[rk][pk], pw = PERSONA_WALK[pk];
+    var origin = o.gen ? NET.generators[rk].filter(function (g) { return g.n === o.gen; })[0] : R.stops[o.stop];
+    var originName = o.gen ? o.gen : 'home near ' + R.stops[o.stop].n;
+    var extra = v.detour ? v.detour.extra : 0, after = v.detour ? v.detour.after : -1;
+    var best = null, bi = -1;
+    if (v.detour && o.gen && v.detour.gen === o.gen) { best = 40; bi = after + 0.5; }
+    else for (var i = 0; i < R.stops.length - 1; i++) if (v.skipped.indexOf(i) < 0) {
+      var dd = (o.stop === i ? 30 : dist(origin, R.stops[i]) * P.walkDetour);
+      if (best === null || dd < best) { best = dd; bi = i; }
+    }
+    var reach = pw.reach * (se.id === 'winter' ? 0.8 : 1);
+    var boardAt = bi === after + 0.5 ? 'new detour stop at ' + v.detour.gen : R.stops[bi].n;
+    var walk = best / (pw.speed * se.walk);
+    var wait = pe.headway / 2;
+    var fromM = bi === after + 0.5 ? R.stops[after].m + 1 : R.stops[Math.floor(bi)].m;
+    var ride = (R.len - fromM + (bi <= after ? extra : 0)) / (P.busSpeed * se.speed);
+    var stopsLeft = 0; for (var j = Math.ceil(bi); j < R.stops.length; j++) if (v.skipped.indexOf(j) < 0) stopsLeft++;
+    ride += stopsLeft * P.dwell * se.dwell;
+    var pT = opts.pTransfer == null ? 0.8 : opts.pTransfer, transfer = (1 - pT) * (opts.trainHeadway || 300);
+    return {
+      persona: pk, origin: originName, boardAt: boardAt, walkM: best, reached: best <= reach,
+      walkMin: walk / 60, waitMin: wait / 60, rideMin: ride / 60, transferMin: transfer / 60,
+      totalMin: (walk + wait + ride + transfer) / 60, pTransfer: pT
+    };
+  }
+
   function optimize(rk, season, period, opts) {
     var res = variants(rk).map(function (v) { return evaluate(rk, v, season, period, opts); });
     var cur = res.filter(function (r) { return r.current; })[0];
@@ -143,7 +179,7 @@
     return { route: rk, hub: HUB[rk], season: season, period: period, variants: res, best: res[0], current: cur, evaluated: res.length * P.riders };
   }
 
-  var api = { SEASONS: SEASONS, PERIODS: PERIODS, PROFILE: PROFILE, PARAMS: P, HUB: HUB, NET: NET, demandNodes: demandNodes, variants: variants, evaluate: evaluate, optimize: optimize };
+  var api = { SEASONS: SEASONS, PERIODS: PERIODS, PROFILE: PROFILE, PARAMS: P, HUB: HUB, NET: NET, demandNodes: demandNodes, variants: variants, evaluate: evaluate, optimize: optimize, personaTrip: personaTrip, PERSONA_TRIP: PERSONA_TRIP };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OttawaReroute = api;
 })(typeof window !== 'undefined' ? window : this);
