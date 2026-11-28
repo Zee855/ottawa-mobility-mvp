@@ -166,6 +166,24 @@
   .rr-note{position:absolute;left:10px;bottom:22px;font-size:10px;color:#6b7280;z-index:1000;background:rgba(255,255,255,.8);padding:2px 6px;border-radius:4px}
   .rr-side{border-left:1px solid var(--line);background:#fff;display:flex;flex-direction:column;min-width:0}
   @media (max-width:980px){.rr-side{border-left:0;border-top:1px solid var(--line)}}
+  .rr-simgo{background:#2f7d5b;color:#fff;border:0;font-weight:700;padding:8px 16px;border-radius:8px;cursor:pointer;font-size:14px}
+  .rr-simgo:hover{background:#25684b}
+  .rr-top .rr-simgo{align-self:center;margin-left:auto}
+  .rr-topcard>.rr-hint,.rr-topcard>.rr-simgo,.rr-topcard>.rr-simbar{margin-left:16px!important;margin-right:16px!important}
+  .rr-topcard>.rr-simgo{margin:4px 16px 12px;width:calc(100% - 32px)}
+  .rr-topcard>.rr-hint{padding-top:8px}
+  .rr-opt3{margin:8px 12px;border:2px solid;border-left-width:6px;border-radius:8px;padding:8px 10px;cursor:pointer;font-size:12px;opacity:.82}
+  .rr-opt3.on{opacity:1;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+  .rr-opt3:hover{opacity:1}
+  .rr-opt3 .hd{display:flex;gap:6px;align-items:flex-start;line-height:1.3}
+  .rr-opt3 .rk{flex:none;width:20px;height:20px;border-radius:50%;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .rr-opt3 .mx{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0;text-align:center}
+  .rr-opt3 .mx span{background:#f6f7f9;border-radius:6px;padding:3px 2px;font-size:10px;color:var(--mute)}
+  .rr-opt3 .mx b{display:block;font-size:13px;color:#111}
+  .rr-opt3 ul{margin:4px 0;padding-left:16px}.rr-opt3 li{margin:2px 0}
+  .rr-opt3 .ps{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+  .rr-pp{background:#f6f7f9;border-radius:99px;padding:2px 7px;font-size:11px}.rr-pp.up{background:#e8f5ee}.rr-pp.down{background:#fdecea}
+  .rr-opt3 .ft{margin-top:5px;font-size:11px;color:var(--mute)}
   .rr-card h3{margin:0;padding:9px 16px;font-size:13px;font-weight:600;background:#f3ecea;color:var(--maroon-d);display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
   .rr-layers{padding:4px 0}
   .rr-lg{font-size:10px;letter-spacing:.8px;text-transform:uppercase;color:var(--mute);padding:8px 16px 2px}
@@ -215,13 +233,14 @@
 <main>
   <section class="rr" id="planner" aria-label="Transfer planner: map, layers and summary">
     <div class="rr-top">
-      <div class="rr-brand">Transfer Twin<small>v0.6</small></div>
+      <div class="rr-brand">Transfer Twin<small>v0.7</small></div>
       <label class="rr-sel">Scenario<select id="rrPlan"><option value="base">Today: timetable, no sync</option><option value="opt">Twin: sync buses to trains</option><option value="rr" selected>Twin: sync + reroute by demand</option></select></label>
       <label class="rr-sel">Service<select id="rrSvc"></select></label>
       <label class="rr-sel">Season<select id="rrSeason"></select></label>
       <label class="rr-sel">Time of day<select id="rrPeriod"></select></label>
       <label class="rr-sel">Weather today<select id="rrWx"></select></label>
       <label class="rr-sel">Direction<select id="rrDir"><option>Bus to O-Train</option><option disabled>O-Train to bus (next phase)</option></select></label>
+      <button type="button" class="btn rr-simgo" id="rrSimBtn">&#9654; Simulate</button>
       <span class="rr-avatar" title="ABZ Consulting, Group C2">ABZ</span>
     </div>
     <div class="rr-kpis" id="rrKpis"></div>
@@ -234,13 +253,14 @@
         <div class="rr-note">Real map, routes and stops (OpenStreetMap). Rider volumes and sidewalk data are dummy.</div>
       </div>
       <aside class="rr-side">
+        <section class="rr-card rr-topcard" id="rrTop"></section>
         <section class="rr-card"><h3>Layers</h3><div class="rr-layers" id="rrLayers"></div></section>
         <section class="rr-card" id="rrSum"></section>
       </aside>
     </div>
     <div class="rr-change" id="rrChange"></div>
   </section>
-  <p class="how"><b>Route change panel.</b> Picking a <b>Service</b>, <b>Season</b> or <b>Time of day</b> runs the simulation again. The twin tests every route shape, then puts the winner (green) on the map next to today's route (grey dashed). Removed stops show as &times;. The tables compare old and new route metrics, then trace each persona's own trip: where they board, how far they walk and how long they take to reach the train. Use <b>New route</b> to test any other shape. If the new route hurts a rider who can least afford it, the twin flags it.</p>
+  <p class="how"><b>&#9654; Simulate.</b> Pick a <b>Service</b>, <b>Season</b> and <b>Time of day</b>, then press <b>Simulate</b>. The twin tests every route shape on real streets and draws the <b>top 3 most efficient</b> on the map as colour bands: green for #1, blue for #2 and orange for #3. Today's route is the grey dashed line. Removed stops show as &times; in the colour of the option that removes them. The side panel explains why each option wins, with its metrics and what it means for Nadia, Amir and Sarah. Click an option, or its line, to compare it with today in the panel below the map.</p>
   <p class="how"><b>How to read this.</b> <b>Scenario</b> picks the plan: today's timetable, the twin timing buses to trains, or the twin also reshaping the route to where riders are. <b>Service</b> picks Route 98 (to Line 1 at Hurdman) or Route 99 (to Line 2 at Greenboro). <b>Season</b> and <b>Time of day</b> change rider demand (campuses empty in summer, arenas fill in winter evenings). <b>Weather today</b> changes bus delays, cancellations and walking speed. The <b>top strip</b> counts riders reached, riders who miss their train, buses needed and riders per bus-hour. On the <b>map</b>, click any stop for its summary on the right; <b>Select transfer hub</b> jumps to the hub instead; &#9678; zooms to the selected stop. <b>Layers</b> switch map information on and off. <b>Download CSV</b> exports every result for this route.</p>
 
   <h3 class="sec">Reroute by demand and season: which route shape works best?</h3>
@@ -374,10 +394,10 @@
 
 <div id="demoBar" role="status" aria-live="polite"><div class="prog" id="demoProg"></div><span class="step" id="demoStep"></span><div class="cap" id="demoCap"></div><button id="demoNext" type="button">Next &rarr;</button><button id="demoExit" type="button">Exit (Esc)</button></div>
 <script src="vendor/leaflet.js"></script>
-<script src="model.js?v=0.6"></script>
-<script src="data/ottawa-net.js?v=0.6"></script>
-<script src="reroute.js?v=0.6"></script>
-<script src="map.js?v=0.6"></script>
-<script src="app.js?v=0.6"></script>
+<script src="model.js?v=0.7.3"></script>
+<script src="data/ottawa-net.js?v=0.7.3"></script>
+<script src="reroute.js?v=0.7.3"></script>
+<script src="map.js?v=0.7.3"></script>
+<script src="app.js?v=0.7.3"></script>
 </body>
 </html>

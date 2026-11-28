@@ -130,7 +130,7 @@
     var servedRiders = ok * per, lostRiders = lost * per;
     var J = sumMin * per + lostRiders * P.unservedPenalty + busHours * P.busHourMinutes;
     return {
-      id: v.id, label: v.label, current: v.current, skipped: v.skipped, detour: v.detour,
+      id: v.id, label: v.label, current: v.current, skipped: v.skipped, detour: v.detour, gap: v.gap,
       riders: servedRiders, lost: lostRiders, avgMin: ok ? sumMin / ok : 0, avgWalkMin: ok ? walkSum / ok / 60 : 0,
       buses: buses, busHours: busHours, perBusHour: servedRiders / busHours, cycleMin: cycle / 60, J: J, stops: nServed
     };
